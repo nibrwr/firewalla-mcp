@@ -1,4 +1,3 @@
-import { writeFileSync } from "node:fs";
 import { createServer, type RequestListener } from "node:http";
 import { createRequire } from "node:module";
 import { lookup } from "node:dns/promises";
@@ -8,14 +7,6 @@ import { parseEndpoint, parseAccess, endpoint } from "./lan.js";
 import { readProtected } from "./files.js";
 import { localAudit } from "./local.js";
 import { privateIP } from "./source.js";
-
-export function claim(path: string) {
-  writeFileSync(path, JSON.stringify({ pid: process.pid, time: new Date().toISOString() }), {
-    flag: "wx",
-    mode: 0o600,
-    flush: true,
-  });
-}
 
 export function viaGateway(
   url: URL,
@@ -39,7 +30,8 @@ export function viaGateway(
         single("x-forwarded-proto") !== "https" ||
         single("x-forwarded-host") !== url.host ||
         single("host") !== url.host ||
-        req.headers.forwarded !== undefined
+        req.headers.forwarded !== undefined ||
+        (req.headers.origin !== undefined && single("origin") !== url.origin)
       )
         return deny();
       if (req.url === "/health") {
@@ -128,7 +120,6 @@ export async function prepareGateway(env = process.env) {
   return {
     server,
     start: () => {
-      claim(receipt);
       const fd = native.activate();
       server.listen({ fd, exclusive: true });
     },

@@ -76,7 +76,7 @@ Follow the [adoption gates](OPERATIONS.md#adoption-and-recovery). RunAtLoad
 provides startup and the socket remains launchd-owned. During qualification
 the process can reconnect to an unavailable appliance, but process failure
 requires diagnosis. A second activation with the same receipt cannot serve.
-KeepAlive is off. Never allow an uncontrolled launch loop or consume the
+LaunchOnlyOnce prevents demand relaunch and KeepAlive is off. The persistent receipt blocks a subsequent boot from serving again during qualification. Requalify normal restart policy after the owner accepts the service. Never allow an uncontrolled launch loop or consume the
 second start to simulate failure. On a failed start inspect launchd, receipts
 and listeners, withdraw only the matching new registration using the approved
 rollback, verify prior registry and active, previous and live configurations,

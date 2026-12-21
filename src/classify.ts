@@ -15,7 +15,11 @@ type Evidence = {
   dns: { globalDoh: State; profileDohOff: Count; profileDohUnknown: Count };
   vpn: { server: State; wireguardServer: State };
   exceptions: Count;
-  evidence: { profiles: { omitted: number } | null; exceptions: { omitted: number } | null };
+  evidence: {
+    profiles: { omitted: number } | null;
+    monitoring: { omitted: number } | null;
+    exceptions: { omitted: number } | null;
+  };
 };
 const state = (v: State) => (v === true ? "on" : v === false ? "off" : "unknown");
 export function classify(s: Evidence) {
@@ -32,6 +36,7 @@ export function classify(s: Evidence) {
       incomplete(s.policies) ||
       incomplete(s.initPolicies) ||
       s.evidence.profiles?.omitted !== 0 ||
+      s.evidence.monitoring?.omitted !== 0 ||
       s.evidence.exceptions?.omitted !== 0
         ? "incomplete"
         : "reported-only",
@@ -41,7 +46,9 @@ export function classify(s: Evidence) {
         : "no-explicit-inbound-observed",
     exceptions: s.exceptions === null ? "unknown" : s.exceptions ? "present" : "none-observed",
     dns: profileDohOff
-      ? "profile-off"
+      ? profileDohUnknown !== 0
+        ? "profile-off-and-unknown"
+        : "profile-off"
       : profileDohOff === null || profileDohUnknown !== 0
         ? "unknown"
         : "no-explicit-off-observed",
@@ -67,8 +74,10 @@ function checks(facts: Record<string, string>) {
   if (facts.rules === "inbound") steps.push("review-inbound-scope");
   if (facts.exceptions === "present") steps.push("review-suppressions");
   if (facts.exceptions === "unknown") steps.push("obtain-exceptions");
-  if (facts.dns === "profile-off") steps.push("check-profile-resolvers");
-  if (facts.dns === "unknown") steps.push("obtain-profile-policy");
+  if (facts.dns === "profile-off" || facts.dns === "profile-off-and-unknown")
+    steps.push("check-profile-resolvers");
+  if (facts.dns === "unknown" || facts.dns === "profile-off-and-unknown")
+    steps.push("obtain-profile-policy");
   if (["excluded", "excluded-and-unknown"].includes(facts.monitoring))
     steps.push("confirm-exclusions");
   if (["unknown", "excluded-and-unknown"].includes(facts.monitoring))

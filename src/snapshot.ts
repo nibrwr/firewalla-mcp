@@ -51,6 +51,12 @@ const scopes = (r: Row, keys: string[][]) =>
       Array.isArray(r[key]) ? r[key].length > 0 : typeof r[key] === "string" && r[key].length > 0,
     )
     .map(([, label]) => label);
+const ruleScopes = (r: Row) =>
+  scopes(r, [
+    ["scope", "device"],
+    ["tag", "tag"],
+    ["intf", "interface"],
+  ]);
 function allowDetail(r: Row) {
   const hits =
     typeof r.hitCount === "number" || typeof r.hitCount === "string" ? String(r.hitCount) : "";
@@ -68,11 +74,7 @@ function allowDetail(r: Row) {
       "remotePort",
       "country",
     ]),
-    scope: scopes(r, [
-      ["scope", "device"],
-      ["tag", "tag"],
-      ["intf", "interface"],
-    ]),
+    scope: ruleScopes(r),
     protocol: oneOf(r.protocol, ["tcp", "udp", "icmp", "tcpudp"]),
     localPort: port(r.localPort),
     remotePort: port(r.remotePort),
@@ -121,9 +123,7 @@ function summary(input: unknown) {
       (r) =>
         r.direction !== "inbound" && r.direction !== "outbound" && r.direction !== "bidirection",
     ),
-    scopedAllow: count(allows, (r) =>
-      [r.scope, r.tag, r.intf].some((v) => Array.isArray(v) && v.length > 0),
-    ),
+    scopedAllow: count(allows, (r) => ruleScopes(r).length > 0),
     upnpAllow: count(allows, (r) => flag(r.upnp) === true),
     conditional: count(candidates, conditional),
     allowEvidence: detail(list, allowDetail, (r) => disabled(r) === false && r.action === "allow"),

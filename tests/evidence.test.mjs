@@ -94,3 +94,16 @@ test("checklist completeness cannot be delegated to prose or a single VPN flag",
     assert.deepEqual([...review.checks].sort(), oracle[key].checks.sort());
   }
 });
+test("interface scope and mixed profile DNS evidence stay consistent", () => {
+  const s = snapshot(
+    [{ action: "allow", intf: "sensitive" }],
+    { policy: {}, networkProfiles: [{ policy: { doh: false } }, {}] },
+    { interface: {} },
+    0,
+  );
+  assert.equal(s.policies.scopedAllow, 1);
+  assert.deepEqual(s.policies.allowEvidence.items[0].scope, ["interface"]);
+  assert.equal(s.review.facts.dns, "profile-off-and-unknown");
+  assert(s.review.checks.includes("obtain-profile-policy"));
+  assert(s.review.checks.includes("check-profile-resolvers"));
+});

@@ -8,7 +8,8 @@ import { join } from "node:path";
 import { createRequire } from "node:module";
 import { endpoint, parseEndpoint } from "../dist/lan.js";
 import { Audit } from "../dist/audit.js";
-import { viaGateway, claim } from "../dist/gateway.js";
+import { claim } from "../dist/claim.js";
+import { viaGateway } from "../dist/gateway.js";
 
 test("a start receipt is exclusive across restarts and preserves the first claim", () => {
   const file = join(mkdtempSync(join(tmpdir(), "gate-")), "start");
@@ -86,6 +87,7 @@ test("only a verified gateway can supply one private client IP and HTTPS authori
       accepted = false;
       assert.equal((await post())[0], 403);
       accepted = true;
+      assert.equal((await post({ origin: "https://other.invalid" }, true))[0], 403);
       for (const change of [
         { "x-forwarded-for": "192.168.10.4, 192.168.10.5" },
         { "x-forwarded-proto": "http" },
@@ -111,4 +113,24 @@ test("only a verified gateway can supply one private client IP and HTTPS authori
       await new Promise((r) => server.close(r));
     }
   }
+});
+test("failed startup consumes exactly one receipt before preflight, --check consumes none", async () => {
+  const { spawnSync } = await import("node:child_process");
+  const { existsSync } = await import("node:fs");
+  const file = join(mkdtempSync("/tmp/origin-negative-"), "start");
+  const invoke = (...args) =>
+    spawnSync(process.execPath, ["dist/origin.js", ...args], {
+      env: { FW_START_RECEIPT: file },
+      encoding: "utf8",
+      timeout: 3000,
+    });
+  assert.equal(invoke("--check").status, 1);
+  assert.equal(existsSync(file), false);
+  assert.equal(invoke().status, 1);
+  const original = readFileSync(file);
+  assert.equal(invoke().status, 1);
+  assert.deepEqual(readFileSync(file), original);
+  const plist = readFileSync("deploy/com.nibrwr.firewalla-security-mcp.plist.in", "utf8");
+  assert.match(plist, /<key>LaunchOnlyOnce<\/key>\s*<true\/>/);
+  assert.match(plist, /<key>KeepAlive<\/key>\s*<false\/>/);
 });

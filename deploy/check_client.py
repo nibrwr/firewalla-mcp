@@ -56,10 +56,49 @@ def verify(snapshot,health):
     when=datetime.datetime.fromisoformat(snapshot['observedAt'].replace('Z','+00:00'))
     require(0 <= (datetime.datetime.now(datetime.timezone.utc)-when).total_seconds() < 30)
     require(snapshot['sources']==['policies','init','networkConfig'])
-    require(snapshot['review']['confidence']=='observed-fields-only')
-    require(snapshot['review']['facts']['effectiveAccess']=='unknown')
-    require(isinstance(snapshot['policies']['allowEvidence']['items'],list))
-    require('profiles' in snapshot['evidence'] and 'exceptions' in snapshot['evidence'])
+    for section, keys in {
+        'vpn': ('server','wireguardServer','wireguardEnabledInterfaces','peers'),
+        'monitoring': ('on','off','unknown'),
+        'dns': ('globalDoh','profileDohOff','profileDohUnknown'),
+        'security': ('acl','cyberSecurityRuntime'),
+        'exposure': ('forwardRecords','upnpRecords'),
+        'evidence': ('profiles','exceptions','monitoring'),
+        'review': ('confidence','facts','checks'),
+    }.items():
+        require(isinstance(snapshot.get(section),dict) and set(keys)<=snapshot[section].keys())
+    review=snapshot['review']
+    require(review['confidence']=='observed-fields-only')
+    facts=review['facts']
+    require(set(facts)=={'coverage','rules','exceptions','dns','globalDoh','monitoring',
+                         'vpn','wireguard','effectiveAccess','activePeers','firmwareCurrent'})
+    require(all(facts[k]=='unknown' for k in ('effectiveAccess','activePeers','firmwareCurrent')))
+    require(isinstance(review['checks'],list) and len(set(review['checks']))==len(review['checks']))
+    required={'check-forwarding','confirm-patch','verify-peer-activity'}
+    if facts['coverage']=='incomplete':
+        required.add('reconcile-feeds')
+    if facts['rules']=='inbound':
+        required.add('review-inbound-scope')
+    if facts['dns'] in ('profile-off','profile-off-and-unknown'):
+        required.add('check-profile-resolvers')
+    if facts['dns'] in ('unknown','profile-off-and-unknown'):
+        required.add('obtain-profile-policy')
+    require(required<=set(review['checks']))
+    def detail(data):
+        require(isinstance(data,dict) and isinstance(data.get('items'),list)
+                and len(data['items'])<=24 and type(data.get('omitted')) is int and data['omitted']>=0)
+        require(all(isinstance(row,dict) and type(row.get('row')) is int and row['row']>0
+                    for row in data['items']))
+    for name in ('profiles','exceptions','monitoring'):
+        if snapshot['evidence'][name] is not None:
+            detail(snapshot['evidence'][name])
+    require('initPolicies' in snapshot and isinstance(snapshot.get('policies'),dict))
+    for feed in (snapshot['policies'],snapshot['initPolicies']):
+        if feed is not None:
+            rows=feed.get('allowEvidence')
+            detail(rows)
+            require(len(rows['items'])+rows['omitted']==feed['allow'])
+            require(all({'direction','kind','scope','protocol','localPort','remotePort',
+                         'state','conditional','hits','upnp'}<=row.keys() for row in rows['items']))
 
 
 def check(value):

@@ -28,3 +28,8 @@ classification. For bounded interpretation use [the contract](interpret.md).
 Accept only an exact, complete match to the facts and confidence, plus the
 required review topics. Reject missing or extra claims. Any failure needs
 manual review. A successful test never enables unattended work.
+
+The frozen synthetic contract predates the mixed DNS case. For live evidence
+`profile-off-and-unknown` requires both checking profile resolvers and obtaining
+missing profile policy. Verify the deterministic checks locally. This case
+has unit coverage only. Never treat a missing profile flag as inheritance.

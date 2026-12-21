@@ -17,6 +17,7 @@
     <key>SockPathMode</key><integer>438</integer>
   </dict></dict>
   <key>RunAtLoad</key><true/>
+  <key>LaunchOnlyOnce</key><true/>
   <key>KeepAlive</key><false/>
   <key>ThrottleInterval</key><integer>60</integer>
   <key>Umask</key><integer>63</integer>

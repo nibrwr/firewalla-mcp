@@ -223,3 +223,17 @@ until direct addresses, DNS and gateway are proven. The approved M6 transport
 runs toward M4. No M4 trust pin for the reverse direction. The system socket
 job replaces the earlier per-user proposal. No shared registration, DNS,
 certificate or service action until ownership and safe recovery are proven.
+
+Independent review at f25e149 found failed preflight could miss the start
+receipt, mixed profile DNS and string selectors could lose evidence, partial
+client proof could pass, and process health needed the same Origin guard.
+Reproduced with fixtures. Claim before preflight, block demand relaunch,
+require mixed checks, unify scopes and qualify client evidence. The operational
+guards now reject optimized Python and protect exact partial staging. Exercised
+empty, one-file and complete synthetic recovery. No extra model runs. Installed
+BACENS validation accepted the offline shape. An isolated TLS fixture used
+the installed renderer and binary, stripped spoofed headers and sent verified
+authority, peer and scheme. No public ingress or production registration.
+Native administrator readback was unavailable. No DNS answer for the target,
+no verified TLS, and the normal controller preserves the existing certificate
+mode. One-label dedicated issuance remains unresolved. No live start.

@@ -29,5 +29,25 @@ class Client(unittest.TestCase):
         health={'observedAt':'t','state':'fresh','maxAgeSeconds':30}
         with self.assertRaises(ValueError):
             verify({'observedAt':'t','schema':2},health)
+    def test_partial_evidence_rejected(self):
+        import datetime
+        t=datetime.datetime.now(datetime.timezone.utc).isoformat()
+        health={'state':'fresh','maxAgeSeconds':30,'observedAt':t}
+        fragment={'schema':2,'observedAt':t,'sources':['policies','init','networkConfig'],
+                  'review':{'confidence':'observed-fields-only','facts':{'effectiveAccess':'unknown'}},
+                  'policies':{'allowEvidence':{'items':[]}},'evidence':{'profiles':None,'exceptions':None}}
+        with self.assertRaises(ValueError):
+            verify(fragment,health)
+    def test_real_projection_contract(self):
+        import subprocess
+        command = """import {snapshot} from './dist/snapshot.js';
+        console.log(JSON.stringify(snapshot([{action:'allow',direction:'inbound'}],
+        {policy:{},networkProfiles:[{policy:{doh:false}},{}]},{interface:{}},Date.now())))"""
+        data=json.loads(subprocess.check_output(['node','--input-type=module','-e',command]))
+        health={'state':'fresh','maxAgeSeconds':30,'observedAt':data['observedAt']}
+        verify(data,health)
+        data['review']['checks'].remove('obtain-profile-policy')
+        with self.assertRaises(ValueError):
+            verify(data,health)
 if __name__=='__main__':
     unittest.main()
