@@ -147,7 +147,7 @@ def operator(data,action):
     if action=='adopt':
         require(not os.path.lexists(recovery) and not loaded() and
                 LABEL not in run('/bin/launchctl','print-disabled','system') and
-                not any(os.path.lexists(f) for f in (PLIST,SOCK,release/'start',release/'start.normal')))
+                not any(os.path.lexists(f) for f in (PLIST,SOCK,release/'start',release/'start.normal',release/'start.status')))
         require(release.resolve()==release and release.stat().st_uid==owner.pw_uid and not release.stat().st_mode&0o077)
         for name,expected in data['artifacts'].items():
             p=release/name
@@ -179,7 +179,8 @@ def operator(data,action):
             candidate=sha(ctl.encoded(candidate)),recovery='guard all three files and live API, reverse controller transaction, restore exact bytes, unload matching job only, prove absence and incumbent status')))
     else:
         receipt=ctl.read_object(recovery/'plan.json')
-        require(receipt['data']==data and (recovery/'provisional').is_file())
+        require(receipt['data']==data and (recovery/'start').read_bytes()==b'1')
+        require(not os.path.lexists(recovery/'restoring') and not os.path.lexists(recovery/'restored'))
         states=receipt['incumbents']
         before=[(recovery/p.name).read_bytes() for p in FILES]
         require([sha(v) for v in before]==data['prior'])
@@ -194,6 +195,11 @@ def operator(data,action):
         current=ctl.read_object(ACTIVE)
         require(current in (old,candidate) and ctl.api(ROOT,'GET')==current)
         require(not os.path.lexists(PLIST) or (not PLIST.is_symlink() and PLIST.read_bytes()==job))
+        if PLIST.exists():
+            require(PLIST.samefile(recovery/'job.plist'))
+            loaded()
+        else:
+            require(not loaded())
         write(recovery/'restoring',b'1')
         if current!=old:
             ctl.transaction(ROOT,ACTIVE,PREVIOUS,candidate,old)
@@ -202,6 +208,7 @@ def operator(data,action):
                 replace(path,raw)
         require(ctl.api(ROOT,'GET')==old and [p.read_bytes() for p in FILES]==before)
         if PLIST.exists():
+            require(PLIST.samefile(recovery/'job.plist'))
             if loaded():
                 run('/bin/launchctl','bootout',JOB)
             require(not loaded())
@@ -231,6 +238,11 @@ def operator(data,action):
         info=loaded()
         pid=re.search(r'\bpid = (\d+)',info)
         require(pid and run('/bin/ps','-p',pid[1],'-o','user=')==owner.pw_name and SOCK.is_socket())
+        state=ctl.read_object(release/'start.status')
+        require(state['pid']==int(pid[1])==ctl.read_object(release/'start')['pid']
+                and state['mode']=='controlled' and state['starts']==1 and state['revision']==data['revision'])
+        require(type(state['child']) is int and state['child']>1 and
+                run('/bin/ps','-p',str(state['child']),'-o','ppid=')==pid[1])
         probe="""import http.client,socket,sys,json
 with socket.socket(socket.AF_UNIX) as c:
  c.settimeout(10)

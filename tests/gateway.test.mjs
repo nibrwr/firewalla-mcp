@@ -134,3 +134,13 @@ test("failed startup consumes exactly one receipt before preflight, --check cons
   assert.match(plist, /<key>LaunchOnlyOnce<\/key>\s*<true\/>/);
   assert.match(plist, /<key>KeepAlive<\/key>\s*<false\/>/);
 });
+test("a malformed release cannot bypass controlled receipt accounting", async () => {
+  const { spawnSync } = await import("node:child_process");
+  const file = join(mkdtempSync("/tmp/origin-negative-"), "start");
+  const r = spawnSync(process.execPath, ["dist/origin.js"], {
+    env: { FW_START_RECEIPT: file, FW_RELEASE: "?" },
+    timeout: 3000,
+  });
+  assert.equal(r.status, 1);
+  assert.equal(JSON.parse(readFileSync(file)).pid, r.pid);
+});

@@ -42,8 +42,9 @@ def swap(path,slot,prior,candidate):
     require(identity(path)==candidate and identity(slot)==prior)
 
 
-def configure(path,reserve,endpoint,helper):
+def configure(path,reserve,endpoint,helper,expected=None):
     prior=identity(path)
+    require(expected is None or prior==expected)
     before=path.read_bytes()
     parsed=tomllib.loads(before.decode())
     require(NAME not in parsed.get('mcp_servers',{}))

@@ -11,11 +11,14 @@ class Promotion(unittest.TestCase):
             base=dict(pid=123,child=456,starts=1,mode='controlled',revision=rev)
             for name in ['start','start.status']:
                 (r/name).write_text(json.dumps(base))
-            def deliver(pid,sig):
+            publish=promote.publish
+            def deliver(src,dst):
+                publish(src,dst)
+                sig=True
                 if sig:
                     mode='normal' if (r/'start.normal').exists() else 'controlled'
                     (r/'start.status').write_text(json.dumps(dict(base,mode=mode)))
-            with patch('promote.os.kill',side_effect=deliver),patch('promote.check'),patch('promote.load'):
+            with patch('promote.live',return_value='boot'),patch('promote.publish',side_effect=deliver),patch('promote.check'),patch('promote.load'):
                 with self.assertRaises(FileNotFoundError):
                     promote.transition(r,r,rev)
                 (r/'clients.json').write_text(json.dumps({'M4':rev,'M6':rev}))

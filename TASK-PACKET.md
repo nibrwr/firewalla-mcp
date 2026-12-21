@@ -263,3 +263,14 @@ After successful M4 and M6 qualification only, one independently reviewed
 promotion and one restoration are available. Prefer in-place mode transition,
 preserve the controlled worker, cap runtime recovery, test failures in isolation.
 No forced restart, reboot, additional model evaluation or recurring checks.
+
+Both Macs confirmed the one private address and expected route. Protected
+readback confirmed matching live, registered and saved state and wildcard.
+Fresh bundled Codex fixture discovery and both calls passed without a model
+turn. Review of d85d63c found startup and interrupted recovery risks. Added
+a malformed-release regression, before-state identity and exact launchd
+ownership checks. Promotion now watches a private file, never signals a
+saved PID. Stage its identity before exclusive publication and guard mode
+withdrawal. Missing supervisor identity requires immediate reconciliation
+before any boot. No blind continuation. Private attended records contain
+the resolved target, artifacts, configuration digests and rollback details.

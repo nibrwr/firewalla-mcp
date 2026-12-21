@@ -71,7 +71,7 @@ def main():
             'restore':'guard saved config and original inode, withdraw helper with no prior use on failure'}).encode())
         write(helper,code)
         command=shlex.join([sys.executable,'-IB',str(helper),name])
-        configure(config,reserve,cfg['endpoint'],command)
+        configure(config,reserve,cfg['endpoint'],command,original)
     try:
         require(helper.read_bytes()==code and identity(config)==json.loads((reserve/'plan.json').read_bytes())['candidate'])
         snapshot,health=codex_session(codex,work)

@@ -1,7 +1,8 @@
 import { claim } from "./claim.js";
 import { createRequire } from "node:module";
 import { spawn, type ChildProcess } from "node:child_process";
-import { writeFileSync, renameSync } from "node:fs";
+import { lstatSync, watch, writeFileSync, renameSync } from "node:fs";
+import { basename, dirname } from "node:path";
 import { setTimeout as wait } from "node:timers/promises";
 import { mode, runService } from "./operation.js";
 
@@ -11,8 +12,9 @@ async function supervise() {
   if (!receipt?.startsWith("/") || process.getuid?.() === 0) throw Error();
   // A malformed or missing release still consumes the controlled start.
   const current = () => mode(receipt, revision ?? "");
-  if (!revision || current() === "controlled") claim(receipt);
+  if (!lstatSync(receipt + ".normal", { throwIfNoEntry: false })) claim(receipt);
   if (!revision) throw Error();
+  current();
   const native = createRequire(import.meta.url)("./gateway.node") as { activate(): number };
   const fd = native.activate();
   let child: ChildProcess | undefined;
@@ -41,7 +43,8 @@ async function supervise() {
       cancel.abort();
       child?.kill("SIGTERM");
     });
-  process.on("SIGUSR2", () => {
+  const watcher = watch(dirname(receipt), { persistent: false }, (_event, name) => {
+    if (name !== basename(receipt) + ".normal" || stopping || !child) return;
     try {
       status();
     } catch {
@@ -63,12 +66,19 @@ async function supervise() {
           child = undefined;
           resolve(stopping);
         });
-        status();
+        try {
+          status();
+        } catch (error) {
+          stopping = true;
+          child.kill("SIGTERM");
+          reject(error);
+        }
       }),
     async (ms) => {
       await wait(ms, undefined, { signal: cancel.signal }).catch(() => {});
     },
   );
+  watcher.close();
   if (!stopping) throw Error();
 }
 
