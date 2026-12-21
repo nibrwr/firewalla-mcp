@@ -34,15 +34,24 @@ static napi_value gateway(napi_env env, napi_callback_info info) {
     struct passwd *user = getpwnam("_bacens_tls_gateway");
     return number(env, user && user->pw_uid > 0 ? (int)user->pw_uid : -1);
 }
+static napi_value checked(napi_env env, int fd);
 static napi_value activate(napi_env env, napi_callback_info info) {
     (void)info;
-    int *fds = NULL, type = 0, listening = 0;
+    int *fds = NULL;
     size_t count = 0;
-    struct sockaddr_un name = {0};
-    socklen_t len = sizeof(name), size = sizeof(type);
     if (launch_activate_socket("Firewalla", &fds, &count)) return number(env, -1);
     int fd = count == 1 ? fds[0] : -1;
     free(fds);
+    return checked(env, fd);
+}
+static napi_value inherited(napi_env env, napi_callback_info info) {
+    (void)info;
+    return checked(env, 3);
+}
+static napi_value checked(napi_env env, int fd) {
+    int type = 0, listening = 0;
+    struct sockaddr_un name = {0};
+    socklen_t len = sizeof(name), size = sizeof(type);
     if (fd < 0 || getsockname(fd, (struct sockaddr *)&name, &len) ||
         name.sun_family != AF_UNIX ||
         getsockopt(fd, SOL_SOCKET, SO_TYPE, &type, &size) || type != SOCK_STREAM ||
@@ -59,9 +68,10 @@ static napi_value activate(napi_env env, napi_callback_info info) {
 NAPI_MODULE_INIT() {
     napi_property_descriptor properties[] = {
         {.utf8name="activate", .method=activate},
+        {.utf8name="inherited", .method=inherited},
         {.utf8name="peer", .method=peer},
         {.utf8name="gateway", .method=gateway}
     };
-    if (napi_define_properties(env, exports, 3, properties) != napi_ok) return NULL;
+    if (napi_define_properties(env, exports, 4, properties) != napi_ok) return NULL;
     return exports;
 }

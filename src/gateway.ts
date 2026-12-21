@@ -89,7 +89,7 @@ export async function prepareGateway(env = process.env) {
   access();
   const audit = localAudit(env);
   const native = createRequire(import.meta.url)("./gateway.node") as {
-    activate(): number;
+    inherited(): number;
     peer(fd: number): number;
     gateway(): number;
   };
@@ -120,7 +120,7 @@ export async function prepareGateway(env = process.env) {
   return {
     server,
     start: () => {
-      const fd = native.activate();
+      const fd = native.inherited();
       server.listen({ fd, exclusive: true });
     },
   };

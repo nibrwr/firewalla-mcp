@@ -243,3 +243,23 @@ guards. Five omitted checklist items and a surplus action were still accepted
 in client verification. Reproduced all six and require exact sets. Reject a
 missing staged credential after its identity is recorded. Synthetic drift
 test passed. Evidence-only model regrading retained both graded passes.
+
+## Attended operation and promotion • December 21
+
+Owner chose reuse of the verified managed wildcard without key access,
+new orders or renewal changes. Resume reviewed head 58bbdcb and retain
+legacy installation and both distinct credentials. M4 fresh discovery
+confirmed the seven applicable skill sources against environment 23c598c.
+Use the existing local clients and the Codex app-server's direct discovery
+and tool calls in ephemeral threads. No model evaluation or default change.
+Owner authorized only the two new client entries, each with exact restoration.
+
+Private attended records hold protected preflight hashes, DNS plan and
+readback. Initial private mapping saved once by the owner, one correction
+remaining if justified. Preserve continuity of all other limits. Registration
+and two dedicated starts unused at intake. Record identity, exact artifact,
+configuration, recovery and installed job state privately before any start.
+After successful M4 and M6 qualification only, one independently reviewed
+promotion and one restoration are available. Prefer in-place mode transition,
+preserve the controlled worker, cap runtime recovery, test failures in isolation.
+No forced restart, reboot, additional model evaluation or recurring checks.

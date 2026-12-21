@@ -111,3 +111,34 @@ To restore after failure use the same exchange with reversed hashes and both
 exact directories. Confirm the original inode, entire dist manifest and prior
 tool list. Never stop existing clients. Reopen a session to load new code.
 Rebuilding the unmerged base checkout would remove this runtime correction.
+
+## Attended promotion amendment
+
+Use the existing wildcard on its existing gateway. The key, DNS-01 and
+renewal stay under BACENS control. The offline validator and the protected
+operator must agree on the one-service delta. The reviewed operator saves
+the exact before-state under its own protected recovery directory and locks
+the production controller through registration and readback.
+
+The job starts one unprivileged supervisor and retains the launchd Unix
+listener. A worker inherits only that validated listener on descriptor 3.
+During qualification, any worker exit stops service. A controlled receipt
+prevents another start. Use the reviewed promotion only after both fresh
+Codex sessions pass. A private revision marker changes the supervisor's
+recovery policy without replacing the worker or consuming a corrective
+start. A new boot with that marker starts normally. Per supervisor lifetime,
+at most two worker recoveries are allowed, after 5 and 30 seconds. Shutdown,
+marker withdrawal and exhausted recovery stop retrying. A supervisor failure
+requires attended review. The promotion reserve returns to the same controlled
+process by withdrawing the exact marker, acknowledging the mode and rechecking
+the same client journeys. Stop on PID, revision, grant or configuration drift.
+
+The client installer adds only the firewalla_security table with its two
+allowed tools and a local [Codex header helper](https://developers.openai.com/codex/config-reference/).
+The helper reads the existing private per-Mac file. Never run it manually.
+The legacy firewalla registration stays intact. An owner-only recovery
+directory retains the original configuration inode. The installer tests a
+[fresh Codex thread](https://developers.openai.com/codex/app-server/) via
+mcpServerStatus/list and mcpServer/tool/call, without a model turn.
+On failed qualification exchange only an unchanged candidate with its
+verified original. Never overwrite intervening client changes.
