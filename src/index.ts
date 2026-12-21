@@ -27,7 +27,12 @@ const server = new McpServer({
   version: "2.0.0",
 });
 
-const client = new FirewallaClient(FIREWALLA_IP, PUBLIC_KEY_PATH, PRIVATE_KEY_PATH);
+const client = new FirewallaClient(
+  FIREWALLA_IP,
+  PUBLIC_KEY_PATH,
+  PRIVATE_KEY_PATH,
+  process.env.FIREWALLA_IDENTITY_SHA256,
+);
 
 registerAlarmTools(server, client);
 registerDeviceTools(server, client);
@@ -40,21 +45,14 @@ registerSystemTools(server, client);
 registerVpnTools(server, client);
 
 async function main() {
-  try {
-    await client.connect();
-    console.error("Connected to Firewalla at", FIREWALLA_IP);
-  } catch (error) {
-    const message = error instanceof Error ? error.message : String(error);
-    console.error(`Warning: Could not connect to Firewalla: ${message}`);
-    console.error("Tools will return errors until connection is established.");
-  }
-
+  // Authenticate lazily. Discovery stays available through an outage and a
+  // later request can recover without restarting the client's subprocess.
   const transport = new StdioServerTransport();
   await server.connect(transport);
   console.error("Firewalla MCP server running on stdio");
 }
 
-main().catch((error) => {
-  console.error("Fatal error:", error);
+main().catch(() => {
+  console.error("Stdio transport unavailable.");
   process.exit(1);
 });

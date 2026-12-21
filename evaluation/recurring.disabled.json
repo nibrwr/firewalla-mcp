@@ -1,0 +1,10 @@
+{
+  "enabled": false,
+  "proposedIntervalDays": 30,
+  "maxSnapshotsPerReview": 1,
+  "maxModelRuns": 0,
+  "maxWrites": 0,
+  "notifications": false,
+  "retainRaw": false,
+  "stopOn": ["missing authorization", "stale", "schema change", "source outage", "identity drift"]
+}
