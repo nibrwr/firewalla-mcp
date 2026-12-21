@@ -7,8 +7,8 @@ Built for AI-powered network security monitoring. Connect it to Claude Code, Cla
 ## M4 security review
 
 The existing local stdio integration keeps its 19 tools and detailed local
-output. The separate HTTPS service exposes only aggregate settings and
-observation health. It requires dedicated private routing, TLS, client
+output. The separate HTTPS service exposes only sanitized rule conditions, profile controls,
+exception classes, review checks and observation health. It requires dedicated private routing, TLS, client
 authorization and an exact pairing pin. No service is enabled by a build.
 See the [operator guide](docs/OPERATIONS.md), [quick reference](docs/QUICK-REFERENCE.md),
 [task packet](TASK-PACKET.md) and [repository-local audit skill](skills/firewalla-security-audit/SKILL.md).

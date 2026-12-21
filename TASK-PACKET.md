@@ -129,3 +129,97 @@ issues. Reproduced and corrected zero-port admission, pairing file drift
 during reconnect and contradictory failure envelopes. Added coverage for
 unknown profile and direction fields and legacy feature-state handling.
 The PR records the exact delta review and final gate results.
+
+## Owner continuation, December 21
+
+Resume PR 3 at 608e2b32841b8cad5132525fc160a6bf35c31774, verified bundle
+and unchanged main. Preserve the original ledger. The owner added bounded
+prerequisites, guarded legacy filter installation, richer evidence, startup
+and recovery qualification, and synthetic evaluation. No Firewalla merge.
+Priority PR 131 landed at bc8e37a9d74eca9ce9373a50cfd0edb4969fe511 after
+guarding 6baf3fe and verifying integrated tree b655ac4f7b2a590aef28ff28e242a9090d1c414a.
+Dashboard regeneration stable, local policy tests passed. No change to pauses.
+
+Fresh M4 app-server discovery confirms all eight named skills including
+co-research against the same guide. Read before use. Only gpt-5.6-luna low
+is available in the CLI catalog among the assessed choices. Keep global
+settings unchanged. New synthetic allowance 0/4 used, two development, one
+independent holdout, one reserved for a justified correction. No new real
+owner model run. Keep automation disabled.
+
+One initial operation plus at most one diagnosed corrective retry each for
+one private mapping, dedicated certificate, service registration, separate
+M4 and M6 credentials, and legacy installation. Reserve one exact restore
+for every operation. All initially unused. Record private target, absence
+or digest, intended delta, verification and restore before each operation.
+Never overwrite drift. No pairing, expansion of upstream grants, public
+ingress, new gateway or other service changes. Two original dedicated
+starts still unspent, second only after reproduced and repaired failure.
+Recheck actual controller ownership and protected state before application.
+
+### Supplemental evaluation, predeclared
+
+The original free-text step lost confidence, coverage and VPN distinctions.
+Replace that step with deterministic classification and exact JSON grading.
+Independent expectations are in evaluation/oracle.json, separately written
+from synthetic inputs and withheld from the model. D1 exercises overrides and
+unknowns, D2 disabled rules and explicit exclusion, H partial inputs, different
+VPN flags and an init-only inbound rule. Freeze after development. For each,
+ask the question in skills/firewalla-security-audit/interpret.md with only
+the corresponding record from node evaluation/case.mjs. No tools. Each
+gpt-5.6-luna low, one ephemeral read-only CLI turn, 60 seconds, 2400 bytes
+supplied and 1600 output tokens maximum, accounting separately for CLI
+context. First use D1. Change only the scenario for D2 then H unless a
+recorded defect requires a reviewed correction. No new billing or setup.
+
+D1 consumed 21:22 UTC, 1459 supplied bytes, 22481 total input, 170 output
+including 52 reasoning. FAIL. The harness expected a single completed item
+and discarded the reply before grading. Its event composition is unknown.
+Record item types and allow reasoning metadata separately, still reject tool
+calls and extra messages. D2 uses the declared caps and same model and
+contract with the updated event check. Reserve the correction for D1.
+
+D2 consumed 21:23 UTC, 1473 supplied bytes, 22485 total input, 220 output
+including 103 reasoning. FAIL, ungraded. Reproduced event check failure,
+two CLI error events alongside a completed turn with one agent message.
+Record diagnostic categories separately and save the entire bounded answer
+before exact grading. Still require one completed turn and one agent message
+without tool use. Use the single correction on D1 with this harness change
+only. Same question, input, model and caps. No further development.
+
+Correction consumed at 21:25 UTC, D1 same input hash, 1459 bytes, 22481
+total input, 176 output including 58 reasoning. PASS exact answer. Two
+diagnostic events including a model event limit runtime attribution. Freeze
+development. H once with the same contract, model, parameters and caps,
+only H supplied, retain diagnostic information locally. No reruns left.
+
+H used 21:25 UTC, 1491 supplied bytes, 22490 total input, 250 output
+including 129 reasoning. PASS exact facts, confidence and all required
+actions. H diagnostics were unavailable code mode and shortened skill
+catalog. The full text-only contract was supplied directly. The requested
+model accepted both completed turns. The two ungraded runs remain failures.
+All four supplemental slots spent, all four prior slots spent, prior owner
+summary spent. Identical deterministic checks now ship with the projection.
+Keep human verification and disabled scheduling. No general reliability claim.
+
+### Candidate and restoration scope
+
+Existing stdio installation under the M4 Runtimes checkout, clean at the
+original base. Private legacy-1/plan.json holds exact target, file manifests,
+installed tool-name proof and recovery. The only intended runtime delta is
+compiled rules.js and its two map files from the reviewed head. No switch
+of the client entry point, upstream keys, tracked source or active sessions.
+Preflight tool-directory manifest 67ca6bb4d325520dad361a012b39f02a7ae3ee6b3382b64c35cf7158c6e065aa,
+candidate 6248480102a7618f3486d31d570f7cf55ee7b5bf38487ae0345599c73ea61b23.
+Rehearsed forward and reverse atomic swap on copies. Stop on drift. Check
+the entire dist, 19 names and default set against the explicit inclusive
+read. Reverse only on the exact installed state, verify bytes and original
+inode. Preserve one additional operation and its own restore only for an
+independently reviewed correction.
+
+Private credential-plan.json records separate M4 and staged M6 owner-only
+targets, verified absence, verification and restoration. No client enrollment
+until direct addresses, DNS and gateway are proven. The approved M6 transport
+runs toward M4. No M4 trust pin for the reverse direction. The system socket
+job replaces the earlier per-user proposal. No shared registration, DNS,
+certificate or service action until ownership and safe recovery are proven.

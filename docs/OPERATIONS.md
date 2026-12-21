@@ -2,15 +2,18 @@
 
 ## Boundaries
 
-This draft has no assigned LAN URL. Its only network entry is a dedicated
-private HTTPS origin ending in `/mcp`, using Streamable HTTP. Existing stdio
-remains a separate, higher-detail local integration. Do not point clients
-at a gateway, tunnel, or the appliance API as a substitute.
+The M4 target is one private HTTPS hostname with the path `/mcp` under
+BACENS. The URL is usable only after registration and client verification.
+BACENS terminates TLS on its existing listener. A launchd Unix socket
+connects the dedicated origin to that gateway. The direct TLS adapter
+remains for separate qualification. Never activate it as a fallback on M4.
+Existing stdio remains a separate, higher-detail local integration.
 
 ```mermaid
 flowchart LR
-  C[M4 or M6 client] -->|HTTPS and per-client bearer| G[Host, Origin, source address and grant check]
-  G -->|Two fixed tools| S[Stateless MCP]
+  C[M4 or M6 client] -->|HTTPS and per-client bearer| G[BACENS private HTTPS]
+  G -->|Unix socket| O[Kernel peer, authority, source and grant checks]
+  O -->|Two fixed tools| S[Stateless MCP]
   S --> P[Minimized snapshot and health]
   L[M4 snapshot CLI] --> P
   P -->|One shared refresh| R[Identity-bound reader]
@@ -45,7 +48,7 @@ loopback test with the public CPython test fixture.
 CPYTHON_TEST_CERT="$(python3.12 -c 'import sysconfig; print(sysconfig.get_path("stdlib"))')/test/certdata/keycert.pem" npm test
 ```
 
-Use only pre-existing approved material in an owner-only service environment,
+Use approved material in an owner-only service environment,
 outside Git. The template is inert and has no real bindings.
 
 | Input | Required evidence |
@@ -53,16 +56,17 @@ outside Git. The template is inert and has no real bindings.
 | FIREWALLA_IP | Exact approved private appliance IPv4 address |
 | FIREWALLA_PUBLIC_KEY_PATH and FIREWALLA_PRIVATE_KEY_PATH | Owner-only regular pairing files on M4 |
 | FIREWALLA_IDENTITY_SHA256 | Lowercase SHA-256 of the UTF-8 JSON array of four strings with no spaces, in order IP, group _id, app eid, wrapping-key eid. Use an independently verified local pairing record. Never print the source array. |
-| FW_ENDPOINT | Canonical dedicated HTTPS URL, DNS hostname, optional nondefault port and exact /mcp path |
+| FW_ENDPOINT | Canonical dedicated HTTPS URL, DNS hostname, standard port 443 on BACENS and exact /mcp path |
 | FW_BIND | One RFC 1918 address owned by M4. All DNS answers must equal this address. |
-| FW_TLS_CERT and FW_TLS_KEY | Existing PEM chain and protected key paths for that name, trusted on both clients |
-| FW_ACCESS_FILE | Owner-only regular JSON file. An array of 1–16 objects with only address (approved client source IPv4) and sha256 (unique lowercase SHA-256 hex of its dedicated opaque bearer). |
+| FW_TLS_CERT and FW_TLS_KEY | Direct TLS fixtures only. Must be absent for the M4 origin |
+| FW_ACCESS_FILE | Owner-only regular JSON file. An array of one or two objects on M4 with only address (approved client source IPv4) and sha256 (unique lowercase SHA-256 hex of its dedicated opaque bearer). |
+| FW_START_RECEIPT | Fresh absolute path in a protected operator directory for one authorized start. Never reuse, delete or automatically replace a receipt. |
 
-The client uses an already issued high-entropy bearer, 32–512 characters.
+Use a separate, independently generated 256-bit bearer for each client.
 Pairing file bytes are pinned at process startup, with ownership, mode and
 file type verified on each login through the same descriptor. Symlink or
 content changes fail closed. Vendor rotated group keys refresh separately.
-No shared proxy, TLS termination elsewhere, public forwarding or new credentials.
+Only BACENS may terminate client TLS. No public forwarding.
 Refuse reuse of a pairing token, another integration's bearer or a shared
 gateway key. The access file is rechecked before processing and before
 returning data. A missing or invalid list denies access. Test revocation
@@ -76,13 +80,13 @@ route ownership, actual pairing or permission to start.
 
 ## Client and interpretation
 
-Only after separate provisioning, use [Codex Streamable HTTP configuration](https://developers.openai.com/codex/mcp/)
+After verified provisioning, use [Codex Streamable HTTP configuration](https://developers.openai.com/codex/mcp/)
 with the actual approved URL and the name of a client-local environment
 variable. This example is intentionally non-routable.
 
 ```toml
 [mcp_servers.firewalla_security]
-url = "https://audit.example.invalid:8443/mcp"
+url = "https://firewalla-mcp.example.invalid/mcp"
 bearer_token_env_var = "FW_AUDIT_BEARER"
 enabled_tools = ["firewalla_security_snapshot", "firewalla_health"]
 ```
@@ -115,6 +119,17 @@ no verified cursor contract. Do not guess a cursor, fetch arbitrary pages,
 or call an unpaginated list complete. Oversized or malformed inputs fail
 or yield null for unavailable optional sections.
 
+Schema 2 adds up to 24 allow rows per feed, profile controls, exception
+match classes and host monitoring gaps. A row number is one-based within
+its feed and observation. Never join rows across reads by index. Check
+`omitted` per section and nulls for missing feeds. Scope lists include
+recognized selectors only. Empty lists cannot establish global scope.
+A positive hit count does not date a connection. Treat interface enablement,
+server flags and active peers as separate. The server emits deterministic
+`review.facts`, confidence and the minimum `review.checks` list. Suppress
+any interpretation that omits an item, changes a fact or invents evidence.
+Compare the same observation with the owner app before proposing changes.
+
 Use the [local audit skill](../skills/firewalla-security-audit/SKILL.md).
 Global state, exceptions, profile overrides and conditional rules do not
 establish per-device behavior. Review [rule hierarchy](https://help.firewalla.com/hc/en-us/articles/360008521833-Manage-Rules)
@@ -129,14 +144,14 @@ privately and check each model assertion against the snapshot.
    Resolve the private endpoint and local evidence reference in TASK-PACKET
    before acting. Check for a different active writer, existing services,
    listeners, disabled overrides, file conflicts or intervening edits.
-2. Stage only the dedicated per-user job and candidate release. Resolve the
-   template placeholders to exact absolute paths outside source. Validate
-   with plutil. RunAtLoad and KeepAlive are false so registration cannot
-   repeatedly start the candidate. Require private DNS/TLS, both grants,
+2. Prepare the [BACENS origin](BACENS.md) and the dedicated system job running
+   as the existing pairing owner. Validate the rendered plist with plutil.
+   The launchd socket persists. A one-use receipt prevents a second listener
+   activation without a separately resolved correction. Require private DNS/TLS, both grants,
    verified known-good stdio and connector status, two restoration reserves,
    and a tested recovery for the exact before-state. Stop if any are missing.
-3. Only with all gates satisfied, register the exact reviewed plist and start
-   that job once. Count an ambiguous start. Read back label, PID, executable
+3. Only with all gates satisfied, bootstrap the reviewed plist once. RunAtLoad
+   counts as the initial start. Do not kickstart it. Count an ambiguous start. Read back label, PID, executable
    and artifact hashes, sole listener and private binding. Confirm untrusted
    certificates, absent or wrong tokens and wrong origins fail. Use synthetic
    revocation only. On M4 and M6 initialize, list exactly two tools, call the

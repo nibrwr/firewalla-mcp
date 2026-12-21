@@ -77,7 +77,7 @@ function serverFor(audit: Audit) {
       inputSchema: z.strictObject({}),
       annotations: readOnly,
       description:
-        "Read aggregate policy counts, exceptions, DNS, exposure, segmentation, VPN, monitoring and firmware evidence. JSON null means unknown. Coverage is per feed. No effective access verdict. Check firewalla_health afterwards.",
+        "Read bounded policy conditions, exception match classes, profile controls, VPN and monitoring. Evidence rows are snapshot-local. Check omitted counts and review.facts. JSON null means unknown. Coverage is per feed. No effective access verdict. Check firewalla_health afterwards.",
     },
     async () => {
       try {

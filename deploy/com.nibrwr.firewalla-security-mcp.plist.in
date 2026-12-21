@@ -3,14 +3,23 @@
 <plist version="1.0">
 <dict>
   <key>Label</key><string>com.nibrwr.firewalla-security-mcp</string>
+  <key>UserName</key><string>@PAIRING_OWNER@</string>
   <key>ProgramArguments</key>
   <array>
     <string>@NODE_ABSOLUTE@</string>
     <string>--env-file=@PRIVATE_ENV_ABSOLUTE@</string>
-    <string>@RELEASE_ABSOLUTE@/dist/serve.js</string>
+    <string>@RELEASE_ABSOLUTE@/dist/origin.js</string>
   </array>
-  <key>RunAtLoad</key><false/>
+  <key>Sockets</key><dict><key>Firewalla</key><dict>
+    <key>SockPathName</key><string>/private/var/db/bacens-lan-tls/backend/firewalla-mcp.sock</string>
+    <key>SockPassive</key><true/>
+    <key>SockType</key><string>stream</string>
+    <key>SockPathMode</key><integer>438</integer>
+  </dict></dict>
+  <key>RunAtLoad</key><true/>
   <key>KeepAlive</key><false/>
+  <key>ThrottleInterval</key><integer>60</integer>
+  <key>Umask</key><integer>63</integer>
   <key>ProcessType</key><string>Background</string>
 </dict>
 </plist>

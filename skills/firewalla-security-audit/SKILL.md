@@ -22,3 +22,9 @@ Report material findings first. Tie each to the snapshot time and source,
 confidence, possible impact, smallest proposed change if warranted, disruption,
 a passive verification step and rollback. Identify blind spots. Do not score,
 remediate, probe, schedule or send. Respect the dispatch's model budget.
+
+For schema 2 use review.facts and review.confidence as the authoritative
+classification. For bounded interpretation use [the contract](interpret.md).
+Accept only an exact, complete match to the facts and confidence, plus the
+required review topics. Reject missing or extra claims. Any failure needs
+manual review. A successful test never enables unattended work.
