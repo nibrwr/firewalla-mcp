@@ -118,6 +118,17 @@ def remember_socket(recovery):
     write(recovery/'socket.json',json.dumps([s.st_dev,s.st_ino,s.st_birthtime]).encode())
 
 
+def secure_rollback_identity(recovery):
+    if PLIST.exists():
+        require(PLIST.samefile(recovery/'job.plist'))
+        job=loaded()
+        if os.path.lexists(SOCK) and not os.path.lexists(recovery/'socket.json'):
+            require(bool(job))
+            remember_socket(recovery)
+    else:
+        require(not loaded() and not os.path.lexists(SOCK))
+
+
 def withdraw_socket(recovery):
     # On Darwin bootout may leave the inactive pathname. Preserve its inode.
     require(not loaded() and not os.path.lexists(PLIST))
@@ -229,11 +240,7 @@ def operator(data,action):
         current=ctl.read_object(ACTIVE)
         require(current in (old,candidate) and ctl.api(ROOT,'GET')==current)
         require(not os.path.lexists(PLIST) or (not PLIST.is_symlink() and PLIST.read_bytes()==job))
-        if PLIST.exists():
-            require(PLIST.samefile(recovery/'job.plist'))
-            loaded()
-        else:
-            require(not loaded())
+        secure_rollback_identity(recovery)
         write(recovery/'restoring',b'1')
         if current!=old:
             ctl.transaction(ROOT,ACTIVE,PREVIOUS,candidate,old)

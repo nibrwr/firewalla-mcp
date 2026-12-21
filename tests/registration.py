@@ -1,6 +1,8 @@
-import sys, unittest
+import sys, unittest, tempfile
+from unittest.mock import patch
 from pathlib import Path
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'deploy'))
+import bacens
 from bacens import enroll,check_rollback
 
 class Registration(unittest.TestCase):
@@ -19,5 +21,22 @@ class Registration(unittest.TestCase):
         check_rollback([b'new',b'new',b'old'],[b'old']*3,[b'new']*3)
         with self.assertRaises(ValueError):
             check_rollback([b'new',b'drift',b'old'],[b'old']*3,[b'new']*3)
+    def test_interrupted_bootstrap_must_prove_ownership_before_unloading(self):
+        with tempfile.TemporaryDirectory() as d:
+            root=Path(d)
+            plist=root/'job.plist'
+            plist.write_bytes(b'owned')
+            owned=root/'owned'
+            owned.hardlink_to(plist)
+            sock=root/'socket'
+            sock.touch()
+            with patch.object(bacens,'PLIST',owned),patch.object(bacens,'SOCK',sock),patch.object(bacens,'remember_socket') as remember:
+                with patch.object(bacens,'loaded',return_value=''):
+                    with self.assertRaises(ValueError):
+                        bacens.secure_rollback_identity(root)
+                remember.assert_not_called()
+                with patch.object(bacens,'loaded',return_value='owned'):
+                    bacens.secure_rollback_identity(root)
+                    remember.assert_called_once_with(root)
 if __name__=='__main__':
     unittest.main()

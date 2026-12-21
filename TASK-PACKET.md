@@ -291,3 +291,10 @@ identity and withdrawal. Add protected stale socket verification to recovery.
 One corrective start with its own complete restoration remains. Promotion
 and registration have not been used. Never repeat a live start after this
 correction. Resolve exact head and new artifacts in attended/adopt-2.
+
+407532f descriptor review passed. Added one more interrupted-bootstrap
+regression before live effect. The operator must recover the fresh socket
+identity under proven job ownership before unloading on a timeout. Unknown
+ownership blocks recovery. No second bootstrap yet. Prior candidate packages
+stay private and inactive. The resolved package replaces only unstarted
+preparation.
