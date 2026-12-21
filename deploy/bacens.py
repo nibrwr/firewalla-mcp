@@ -1,5 +1,7 @@
 """Attended BACENS transaction. The isolated operator verifies these bytes before execution."""
 import copy
+import ctypes
+import errno
 import fcntl
 import hashlib
 import ipaddress
@@ -107,6 +109,38 @@ def tls(host,path):
 def incumbents(namespace):
     require('state = running' in run('/bin/launchctl','print','system/com.nibrwr.lan-tls.caddy'))
     return [tls(label+'.'+namespace,'/health') for label in ('apps','tls-check','tls-check-secondary')]
+
+
+def remember_socket(recovery):
+    s=SOCK.lstat()
+    require(stat.S_ISSOCK(s.st_mode) and s.st_uid==0 and s.st_nlink==1)
+    require((recovery/'start').stat().st_mtime-1<=s.st_birthtime<=time.time()+1)
+    write(recovery/'socket.json',json.dumps([s.st_dev,s.st_ino,s.st_birthtime]).encode())
+
+
+def withdraw_socket(recovery):
+    # On Darwin bootout may leave the inactive pathname. Preserve its inode.
+    require(not loaded() and not os.path.lexists(PLIST))
+    if not os.path.lexists(SOCK):
+        return
+    expected=json.loads((recovery/'socket.json').read_bytes())
+    def owned():
+        s=SOCK.lstat()
+        require(stat.S_ISSOCK(s.st_mode) and s.st_uid==0 and s.st_nlink==1
+                and [s.st_dev,s.st_ino,s.st_birthtime]==expected)
+    owned()
+    with socket.socket(socket.AF_UNIX) as test:
+        test.settimeout(1)
+        require(test.connect_ex(str(SOCK))==errno.ECONNREFUSED)
+    require(SOCK.name not in run('/usr/sbin/lsof','-nP','-U',timeout=25))
+    dest=recovery/'withdrawn.sock'
+    require(not os.path.lexists(dest) and not loaded())
+    move=ctypes.CDLL(None).renamex_np
+    move.argtypes=[ctypes.c_char_p,ctypes.c_char_p,ctypes.c_uint]
+    move.restype=ctypes.c_int
+    owned()
+    require(move(os.fsencode(SOCK),os.fsencode(dest),4)==0)
+    require(not os.path.lexists(SOCK) and dest.lstat().st_ino==expected[1])
 
 
 def operator(data,action):
@@ -217,6 +251,7 @@ def operator(data,action):
             if not os.path.lexists(SOCK):
                 break
             time.sleep(.1)
+        withdraw_socket(recovery)
         require(not loaded() and not os.path.lexists(SOCK) and incumbents(NAMESPACE)==states)
         write(recovery/'restored',b'1')
         print('RESTORED job absence, registry, live and saved gateway, incumbent readback')
@@ -235,6 +270,7 @@ def operator(data,action):
             if SOCK.is_socket() and (release/'start.status').is_file():
                 break
             time.sleep(.15)
+        remember_socket(recovery)
         info=loaded()
         pid=re.search(r'\bpid = (\d+)',info)
         require(pid and run('/bin/ps','-p',pid[1],'-o','user=')==owner.pw_name and SOCK.is_socket())
@@ -266,7 +302,7 @@ with socket.socket(socket.AF_UNIX) as c:
         require('state = running' in loaded())
         write(recovery/'provisional',b'1')
         print('PROVISIONAL bootstrap, kernel peer, one registration, verified TLS, 200 health, 401 unauthenticated, incumbent parity')
-    except BaseException:
-        print('FAILED',phase)
+    except BaseException as failure:
+        print('FAILED',phase,type(failure).__name__,failure.__traceback__.tb_lineno)
         revert()
         raise

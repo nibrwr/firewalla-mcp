@@ -274,3 +274,20 @@ saved PID. Stage its identity before exclusive publication and guard mode
 withdrawal. Missing supervisor identity requires immediate reconciliation
 before any boot. No blind continuation. Private attended records contain
 the resolved target, artifacts, configuration digests and rollback details.
+
+### Controlled start 1 and restoration
+
+9ba67b4ca9417579c4a1908cefd924c478dfaefb consumed start 1 and its reserved
+restoration. Origin failed before gateway registration. The initial rollback
+withdrew the owned plist and unloaded the job. A strictly matched leftover
+socket was refused, unheld and created during that bootstrap. Preserved its
+inode under the same recovery, verified job, socket, plist and installation
+absence, protected registry and both saved files byte-identical, live config
+matched and incumbent checks unchanged. No registration attempt. Existing
+credentials and DNS retained. The disposable launchd regression reproduced
+Darwin ENOPROTOOPT (42) on SO_ACCEPTCONN. Reasserting listen only after
+validating the existing Unix binding passed descriptor inheritance, peer
+identity and withdrawal. Add protected stale socket verification to recovery.
+One corrective start with its own complete restoration remains. Promotion
+and registration have not been used. Never repeat a live start after this
+correction. Resolve exact head and new artifacts in attended/adopt-2.

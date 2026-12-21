@@ -49,13 +49,12 @@ static napi_value inherited(napi_env env, napi_callback_info info) {
     return checked(env, 3);
 }
 static napi_value checked(napi_env env, int fd) {
-    int type = 0, listening = 0;
+    int type = 0;
     struct sockaddr_un name = {0};
     socklen_t len = sizeof(name), size = sizeof(type);
     if (fd < 0 || getsockname(fd, (struct sockaddr *)&name, &len) ||
         name.sun_family != AF_UNIX ||
-        getsockopt(fd, SOL_SOCKET, SO_TYPE, &type, &size) || type != SOCK_STREAM ||
-        getsockopt(fd, SOL_SOCKET, SO_ACCEPTCONN, &listening, &size) || !listening)
+        getsockopt(fd, SOL_SOCKET, SO_TYPE, &type, &size) || type != SOCK_STREAM)
         return number(env, -1);
     name.sun_path[sizeof(name.sun_path)-1] = 0;
     regex_t expected;
@@ -63,7 +62,10 @@ static napi_value checked(napi_env env, int fd) {
         return number(env, -1);
     int match = regexec(&expected, name.sun_path, 0, NULL, 0);
     regfree(&expected);
-    return number(env, match ? -1 : fd);
+    // Darwin can return ENOPROTOOPT for SO_ACCEPTCONN on a launchd Unix
+    // stream. Reassert listen on the verified bound descriptor. This cannot
+    // create a new address or substitute a TCP socket.
+    return number(env, match || listen(fd, 64) != 0 ? -1 : fd);
 }
 NAPI_MODULE_INIT() {
     napi_property_descriptor properties[] = {

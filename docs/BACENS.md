@@ -142,3 +142,14 @@ directory retains the original configuration inode. The installer tests a
 mcpServerStatus/list and mcpServer/tool/call, without a model turn.
 On failed qualification exchange only an unchanged candidate with its
 verified original. Never overwrite intervening client changes.
+
+### Darwin listener recovery
+
+Run `python3 -IB tests/activation.py` in the logged-in Mac session. This
+isolated local fixture has no appliance credentials. It uses the installed
+launchd descriptor API, an inherited Unix stream and the kernel peer UID.
+Darwin returned ENOPROTOOPT for SO_ACCEPTCONN on the launchd Unix socket.
+Check family, type and exact binding, then require listen on that descriptor
+to succeed. Bootout can leave the socket pathname. Preserve only the recorded
+inode after the service is absent, the socket refuses connections and no
+process has it open. Never unlink an unknown listener.
