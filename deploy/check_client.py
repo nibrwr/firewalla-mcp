@@ -82,7 +82,27 @@ def verify(snapshot,health):
         required.add('check-profile-resolvers')
     if facts['dns'] in ('unknown','profile-off-and-unknown'):
         required.add('obtain-profile-policy')
-    require(required<=set(review['checks']))
+    require(facts['coverage'] in ('incomplete','reported-only'))
+    require(facts['rules'] in ('inbound','no-explicit-inbound-observed'))
+    require(facts['dns'] in ('profile-off','profile-off-and-unknown','unknown','no-explicit-off-observed'))
+    require(facts['exceptions'] in ('present','unknown','none-observed'))
+    require(facts['monitoring'] in ('excluded','excluded-and-unknown','unknown','no-exclusion-observed'))
+    require(all(facts[k] in ('on','off','unknown') for k in ('globalDoh','vpn','wireguard')))
+    if facts['exceptions']=='present':
+        required.add('review-suppressions')
+    if facts['exceptions']=='unknown':
+        required.add('obtain-exceptions')
+    if facts['monitoring'] in ('excluded','excluded-and-unknown'):
+        required.add('confirm-exclusions')
+    if facts['monitoring'] in ('unknown','excluded-and-unknown'):
+        required.add('verify-monitoring')
+    if facts['wireguard']=='unknown':
+        required.add('check-wireguard-policy')
+    if facts['wireguard']=='on':
+        required.add('review-peer-grants')
+    if facts['vpn']=='on':
+        required.add('review-vpn-grants')
+    require(required==set(review['checks']))
     def detail(data):
         require(isinstance(data,dict) and isinstance(data.get('items'),list)
                 and len(data['items'])<=24 and type(data.get('omitted')) is int and data['omitted']>=0)

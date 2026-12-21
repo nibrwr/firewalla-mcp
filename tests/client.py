@@ -42,11 +42,16 @@ class Client(unittest.TestCase):
         import subprocess
         command = """import {snapshot} from './dist/snapshot.js';
         console.log(JSON.stringify(snapshot([{action:'allow',direction:'inbound'}],
-        {policy:{},networkProfiles:[{policy:{doh:false}},{}]},{interface:{}},Date.now())))"""
+        {policy:{vpn:true,wireguard:true},networkProfiles:[{policy:{doh:false}},{}],hosts:[{policy:{monitor:false}},{}],exceptionRules:[{}]},{interface:{}},Date.now())))"""
         data=json.loads(subprocess.check_output(['node','--input-type=module','-e',command]))
         health={'state':'fresh','maxAgeSeconds':30,'observedAt':data['observedAt']}
         verify(data,health)
-        data['review']['checks'].remove('obtain-profile-policy')
+        steps=data['review']['checks'].copy()
+        for item in steps:
+            data['review']['checks']=[v for v in steps if v!=item]
+            with self.subTest(missing=item),self.assertRaises(ValueError):
+                verify(data,health)
+        data['review']['checks']=steps+['unsupported']
         with self.assertRaises(ValueError):
             verify(data,health)
 if __name__=='__main__':

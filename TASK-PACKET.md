@@ -237,3 +237,9 @@ authority, peer and scheme. No public ingress or production registration.
 Native administrator readback was unavailable. No DNS answer for the target,
 no verified TLS, and the normal controller preserves the existing certificate
 mode. One-label dedicated issuance remains unresolved. No live start.
+
+Delta review at d965f47 cleared startup, Origin, scopes, mixed DNS and legacy
+guards. Five omitted checklist items and a surplus action were still accepted
+in client verification. Reproduced all six and require exact sets. Reject a
+missing staged credential after its identity is recorded. Synthetic drift
+test passed. Evidence-only model regrading retained both graded passes.
