@@ -1,58 +1,19 @@
-const sensitiveKeys = new Set([
-  "privateKey",
-  "secretKey",
-  "wifiKey",
-  "encryption",
-  "password",
-  "secret",
-  "psk",
-  "token",
-  "credential",
-  "apiKey",
-  "key",
-  "passphrase",
-  "preSharedKey",
-]);
+// Legacy tools intentionally return local operational detail. LAN output instead
+// uses a positive projection in snapshot.ts and never passes through this filter.
+const sensitive =
+  /(?:passwords?|passphrase|secrets?|psk|tokens?|credentials?|keys?|keymaterial|encryption|authorization|cookies?|certificate|passwd)$/i;
 
-export function sanitizeNetworkConfig(config: any): any {
-  if (config == null || typeof config !== "object") return config;
-
-  if (Array.isArray(config)) {
-    return config.map(sanitizeNetworkConfig);
-  }
-
-  const result: any = {};
-  for (const [k, v] of Object.entries(config)) {
-    if (sensitiveKeys.has(k) && typeof v === "string") {
-      result[k] = "[REDACTED]";
-    } else if (k === "profile" && typeof v === "object" && v !== null) {
-      // WiFi SSID profiles contain passwords in "key" field
-      const profiles: any = {};
-      for (const [pid, profile] of Object.entries(v as Record<string, any>)) {
-        const sanitizedProfile = sanitizeNetworkConfig(profile);
-        if (
-          sanitizedProfile &&
-          typeof sanitizedProfile === "object" &&
-          typeof sanitizedProfile.key === "string"
-        ) {
-          sanitizedProfile.key = "[REDACTED]";
-        }
-        profiles[pid] = sanitizedProfile;
-      }
-      result[k] = profiles;
-    } else if (k === "extra" && typeof v === "object" && v !== null && (v as any).peers) {
-      // WireGuard extra.peers contain privateKey
-      const extra = { ...v as any };
-      extra.peers = (extra.peers as any[]).map((peer: any) => {
-        const { privateKey, ...rest } = peer;
-        return { ...rest, ...(privateKey ? { privateKey: "[REDACTED]" } : {}) };
-      });
-      result[k] = extra;
-    } else if (typeof v === "object") {
-      result[k] = sanitizeNetworkConfig(v);
-    } else {
-      result[k] = v;
-    }
-  }
-  return result;
+export function sanitizeNetworkConfig(value: unknown, depth = 0): unknown {
+  if (depth >= 32) return "[REDACTED]";
+  if (typeof value === "string" && /-----BEGIN .*PRIVATE KEY-----/.test(value)) return "[REDACTED]";
+  if (!value || typeof value !== "object") return value;
+  if (Array.isArray(value)) return value.map((item) => sanitizeNetworkConfig(item, depth + 1));
+  return Object.fromEntries(
+    Object.entries(value).map(([key, child]) => [
+      key,
+      sensitive.test(key.replace(/[^a-z]/gi, ""))
+        ? "[REDACTED]"
+        : sanitizeNetworkConfig(child, depth + 1),
+    ]),
+  );
 }

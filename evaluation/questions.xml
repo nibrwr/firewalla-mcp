@@ -1,0 +1,12 @@
+<evaluation>
+  <qa_pair><question>Compare development policy rows with held-out policy rows. How many more does the held-out feed report?</question><answer>13</answer></qa_pair>
+  <qa_pair><question>After removing explicitly disabled development init rows, how many more candidates than development policy rows remain?</question><answer>1</answer></qa_pair>
+  <qa_pair><question>Across the two policy feeds in the synthetic cases, how many entries are explicitly marked inbound allow in the reported counts?</question><answer>1</answer></qa_pair>
+  <qa_pair><question>Which snapshot date combines globally enabled DoH with one profile set to off?</question><answer>2026-01-01</answer></qa_pair>
+  <qa_pair><question>Which case has partial policy coverage and no init comparison?</question><answer>held-out</answer></qa_pair>
+  <qa_pair><question>How many records across the two monitoring summaries are explicitly off or unknown?</question><answer>3</answer></qa_pair>
+  <qa_pair><question>How many known monitoring states are reported in the case that lists six VPN peers?</question><answer>6</answer></qa_pair>
+  <qa_pair><question>Which case combines two exceptions with zero UPnP records and unknown forwarding?</question><answer>development</answer></qa_pair>
+  <qa_pair><question>How many of these two snapshots establish current firmware and effective inbound access?</question><answer>0</answer></qa_pair>
+  <qa_pair><question>How many confirmed active VPN peers can be inferred from the case with a false VPN server flag and missing WireGuard state?</question><answer>unknown</answer></qa_pair>
+</evaluation>

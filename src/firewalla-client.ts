@@ -1,14 +1,5 @@
-import {
-  SecureUtil,
-  FWGroupApi,
-  FWGroup,
-  FWMessage,
-  FWGetMessage,
-  AlarmService,
-  HostService,
-  NetworkService,
-  InitService,
-} from "node-firewalla";
+import { policyState } from "./snapshot.js";
+import { LegacyReader, deviceIO } from "./source.js";
 
 export interface FlowFilter {
   domain?: string;
@@ -30,138 +21,36 @@ export interface FlowQueryOptions {
 }
 
 export class FirewallaClient {
-  private fwGroup: FWGroup | null = null;
-  private alarmService: AlarmService | null = null;
-  private hostService: HostService | null = null;
-  private networkService: NetworkService | null = null;
-  private initService: InitService | null = null;
-  private messageKey: string | null = null;
-  private rkeyTimestamp: number | null = null;
+  private reader: LegacyReader;
 
-  constructor(
-    private ip: string,
-    private publicKeyPath: string,
-    private privateKeyPath: string,
-  ) {}
-
-  async connect(): Promise<void> {
-    SecureUtil.importKeyPair(this.publicKeyPath, this.privateKeyPath);
-    const { groups } = await FWGroupApi.login();
-    if (!groups || groups.length === 0) {
-      throw new Error("No Firewalla groups found. Check your keypair and pairing.");
-    }
-    const groupJson = groups[0];
-    this.fwGroup = FWGroup.fromJson(groupJson, this.ip);
-    this.configureMessageKey(groupJson);
-    (FWGroupApi as any).sendMessageToBox = (fwGroup: FWGroup, fwMessage: FWMessage) =>
-      this.sendMessageToBox(fwGroup, fwMessage);
-    this.alarmService = new AlarmService(this.fwGroup);
-    this.hostService = new HostService(this.fwGroup);
-    this.networkService = new NetworkService(this.fwGroup);
-    this.initService = new InitService(this.fwGroup);
-  }
-
-  private configureMessageKey(groupJson: any) {
-    const symmetricKey = groupJson?.symmetricKeys?.find(
-      (key: any) => key.eid === this.fwGroup?.eid,
-    ) ?? groupJson?.symmetricKeys?.[0];
-
-    if (!symmetricKey?.rkey) {
-      this.messageKey = this.fwGroup?.getSymmetricKey() ?? null;
-      this.rkeyTimestamp = null;
-      return;
-    }
-
-    const rotatedKey = JSON.parse(symmetricKey.rkey);
-    this.messageKey = SecureUtil.rsaDecrypt(rotatedKey.key);
-    this.rkeyTimestamp = rotatedKey.ts ?? null;
-  }
-
-  private async sendMessageToBox(fwGroup: FWGroup, fwMessage: FWMessage) {
-    const encryptionKey = this.messageKey ?? fwGroup.getSymmetricKey();
-    const messageString = JSON.stringify(fwMessage.toJSON(fwGroup.eid));
-    const body: Record<string, any> = {
-      timestamp: Math.floor(Date.now() / 1000),
-      message: SecureUtil.aesEncrypt(messageString, encryptionKey),
-    };
-
-    if (this.rkeyTimestamp) {
-      body.rkeyts = this.rkeyTimestamp;
-    }
-
-    const networker = (FWGroupApi as any).getApiNetworker();
-    const authToken = networker?.authToken;
-    const response = await fetch(fwGroup.getMessageUrl(), {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${authToken}`,
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify(body),
-    });
-    const payload = await response.json();
-
-    if (!response.ok) {
-      throw new Error(`Firewalla API ${response.status}: ${JSON.stringify(payload)}`);
-    }
-    if (payload.error) {
-      throw new Error(`Firewalla API error: ${JSON.stringify(payload.error)}`);
-    }
-    if (!payload.message) {
-      throw new Error(`Firewalla API response missing encrypted message: ${JSON.stringify(payload)}`);
-    }
-
-    const decrypted = JSON.parse(SecureUtil.aesDecrypt(payload.message, encryptionKey));
-    if (decrypted.code !== 200) {
-      throw decrypted;
-    }
-    return decrypted.data;
-  }
-
-  private ensureConnected() {
-    if (!this.fwGroup) {
-      throw new Error("Not connected to Firewalla. Call connect() first.");
-    }
+  constructor(ip: string, publicPath: string, privatePath: string, pin?: string) {
+    this.reader = new LegacyReader(ip, pin, deviceIO(publicPath, privatePath, false));
   }
 
   async getAlarms() {
-    this.ensureConnected();
-    return this.alarmService!.getAll();
+    return this.reader.get("alarms");
   }
-
   async getDevices() {
-    this.ensureConnected();
-    const result = await this.hostService!.getAll();
-    return (result as any)?.hosts ?? result;
+    const data = await this.reader.get("hosts");
+    return data && typeof data === "object" && "hosts" in data ? data.hosts : data;
   }
-
   async ping() {
-    this.ensureConnected();
-    return this.networkService!.ping();
+    return this.reader.get("ping");
   }
-
   async getMonthlyDataUsage() {
-    this.ensureConnected();
-    return this.networkService!.getMonthlyDataUsage();
+    return this.reader.get("monthlyDataUsage");
   }
-
   async getSpeedtestResults() {
-    this.ensureConnected();
-    return this.networkService!.getSpeedtestResults();
+    return this.reader.get("internetSpeedtestResults");
   }
-
   async getNetworkMonitorData() {
-    this.ensureConnected();
-    return this.networkService!.getNetworkMonitorData();
+    return this.reader.get("networkMonitorData");
   }
-
   async getInit(): Promise<any> {
-    this.ensureConnected();
-    return this.initService!.init();
+    return this.reader.get("init");
   }
 
   async searchFlows(options: FlowQueryOptions = {}): Promise<any> {
-    this.ensureConnected();
     const target = options.mac || "0.0.0.0";
     const data: Record<string, any> = {
       item: "flows",
@@ -177,12 +66,10 @@ export class FirewallaClient {
     if (options.include?.length) data.include = options.include;
     if (options.exclude?.length) data.exclude = options.exclude;
 
-    const msg = new FWMessage("get", data, target);
-    return FWGroupApi.sendMessageToBox(this.fwGroup!, msg);
+    return this.reader.get("flows", data, target);
   }
 
   async getDnsQueries(options: FlowQueryOptions = {}): Promise<any> {
-    this.ensureConnected();
     const target = options.mac || "0.0.0.0";
     const data: Record<string, any> = {
       item: "flows",
@@ -198,24 +85,20 @@ export class FirewallaClient {
     if (options.include?.length) data.include = options.include;
     if (options.exclude?.length) data.exclude = options.exclude;
 
-    const msg = new FWMessage("get", data, target);
-    return FWGroupApi.sendMessageToBox(this.fwGroup!, msg);
+    return this.reader.get("flows", data, target);
   }
 
   async getRules(): Promise<any> {
-    this.ensureConnected();
-    const msg = new FWGetMessage("policies");
-    return FWGroupApi.sendMessageToBox(this.fwGroup!, msg);
+    return this.reader.get("policies");
   }
 
   async getFeatures(): Promise<any> {
-    this.ensureConnected();
-    const init: any = await this.initService!.init();
+    const init: any = await this.getInit();
 
     const globalPolicy = init.policy ?? {};
 
     // Build per-network policy overrides from networkProfiles
-    const perNetworkPolicies: Record<string, any> = {};
+    const perNetworkPolicies: Record<string, any> = Object.create(null);
     const networkProfiles = init.networkProfiles ?? {};
     for (const [id, profile] of Object.entries<any>(networkProfiles)) {
       const policy = profile?.policy;
@@ -228,42 +111,42 @@ export class FirewallaClient {
     const dohConfig = init.dohConfig ?? {};
     const globalDohPolicy = globalPolicy.doh;
     const dohStatus: Record<string, any> = {
-      globalEnabled: !!(globalDohPolicy?.state),
+      globalEnabled: policyState(globalDohPolicy),
       selectedServers: dohConfig.selectedServers ?? [],
       customizedServers: dohConfig.customizedServers ?? [],
       allServers: dohConfig.allServers ?? [],
     };
 
     // Check per-network DoH overrides
-    const perNetworkDoh: Record<string, any> = {};
+    const perNetworkDoh: Record<string, any> = Object.create(null);
     for (const [id, profile] of Object.entries<any>(networkProfiles)) {
       const networkDoh = profile?.policy?.doh;
-      if (networkDoh) {
+      if (networkDoh != null) {
         perNetworkDoh[profile.name ?? id] = {
-          enabled: !!(networkDoh.state),
           ...networkDoh,
+          enabled: policyState(networkDoh),
         };
       }
     }
     if (Object.keys(perNetworkDoh).length > 0) {
       dohStatus.perNetwork = perNetworkDoh;
     }
-    dohStatus.activeAnywhere = dohStatus.globalEnabled ||
-      Object.values(perNetworkDoh).some((n: any) => n.enabled);
+    const states = [dohStatus.globalEnabled, ...Object.values(perNetworkDoh).map((n) => n.enabled)];
+    dohStatus.activeAnywhere = states.includes(true) ? true : states.includes(null) ? null : false;
 
     // System Vulnerabilities scan status
     // The "System Vulnerabilities" feature in the Firewalla app maps to two policies:
     //   - device_service_scan: open port/service detection
     //   - weak_password_scan: weak password detection on common ports
     // Note: vulScan is a DIFFERENT feature and should NOT be used here.
-    const deviceServiceScan = globalPolicy.device_service_scan ?? false;
+    const deviceServiceScan = globalPolicy.device_service_scan;
     const weakPasswordScan = globalPolicy.weak_password_scan ?? {};
 
     const scanStatus: Record<string, any> = {
       systemVulnerabilities: {
-        deviceServiceScan: !!deviceServiceScan,
+        deviceServiceScan: policyState(deviceServiceScan),
         weakPasswordScan: {
-          state: !!weakPasswordScan.state,
+          state: policyState(weakPasswordScan),
           cron: weakPasswordScan.cron ?? null,
         },
         lastScanTimestamp: init.lastScanTimestamp ?? null,
@@ -287,19 +170,14 @@ export class FirewallaClient {
   }
 
   async getNetworkConfig(): Promise<any> {
-    this.ensureConnected();
-    const msg = new FWGetMessage("networkConfig");
-    return FWGroupApi.sendMessageToBox(this.fwGroup!, msg);
+    return this.reader.get("networkConfig");
   }
 
   async getTargetLists(): Promise<any> {
-    this.ensureConnected();
-    const msg = new FWGetMessage("targetLists");
-    return FWGroupApi.sendMessageToBox(this.fwGroup!, msg);
+    return this.reader.get("targetLists");
   }
 
   async getAuditLogs(options: FlowQueryOptions = {}): Promise<any> {
-    this.ensureConnected();
     const target = options.mac || "0.0.0.0";
     const data: Record<string, any> = {
       item: "auditLogs",
@@ -313,7 +191,6 @@ export class FirewallaClient {
     if (options.include?.length) data.include = options.include;
     if (options.exclude?.length) data.exclude = options.exclude;
 
-    const msg = new FWMessage("get", data, target);
-    return FWGroupApi.sendMessageToBox(this.fwGroup!, msg);
+    return this.reader.get("auditLogs", data, target);
   }
 }

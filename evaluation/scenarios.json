@@ -1,0 +1,14 @@
+{
+  "D1": {
+    "rules": [{"action":"allow","direction":"inbound","disabled":"0"}],
+    "init": {"policy":{"vpn":false,"doh":true},"hosts":[{}],"networkProfiles":[{"policy":{"doh":false}}],"exceptionRules":[{}]}
+  },
+  "D2": {
+    "rules": {"rules":[{"action":"allow","direction":"inbound","disabled":"1"}],"total":1},
+    "init": {"policy":{"vpn":true,"wireguard":false,"doh":false},"hosts":[{"policy":{"monitor":false}}],"networkProfiles":[{}],"policyRules":[]}
+  },
+  "H": {
+    "rules": {"policies":[{"action":"block"}],"nextPage":true},
+    "init": {"policy":{"vpn":false,"wireguard":true},"hosts":[{},{"policy":{"monitor":false}}],"networkProfiles":[{"policy":{"doh":true}}],"exceptionRules":[],"policyRules":[{"action":"allow","direction":"inbound"}]}
+  }
+}

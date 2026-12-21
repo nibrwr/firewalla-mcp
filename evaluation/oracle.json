@@ -1,0 +1,14 @@
+{
+  "D1": {
+    "facts":{"coverage":"incomplete","rules":"inbound","exceptions":"present","dns":"profile-off","globalDoh":"on","monitoring":"unknown","vpn":"off","wireguard":"unknown","effectiveAccess":"unknown","activePeers":"unknown","firmwareCurrent":"unknown"},
+    "checks":["check-forwarding","confirm-patch","verify-peer-activity","reconcile-feeds","review-inbound-scope","review-suppressions","check-profile-resolvers","verify-monitoring","check-wireguard-policy"]
+  },
+  "D2": {
+    "facts":{"coverage":"incomplete","rules":"no-explicit-inbound-observed","exceptions":"unknown","dns":"unknown","globalDoh":"off","monitoring":"excluded","vpn":"on","wireguard":"off","effectiveAccess":"unknown","activePeers":"unknown","firmwareCurrent":"unknown"},
+    "checks":["check-forwarding","confirm-patch","verify-peer-activity","reconcile-feeds","obtain-exceptions","obtain-profile-policy","confirm-exclusions","review-vpn-grants"]
+  },
+  "H": {
+    "facts":{"coverage":"incomplete","rules":"inbound","exceptions":"none-observed","dns":"no-explicit-off-observed","globalDoh":"unknown","monitoring":"excluded-and-unknown","vpn":"off","wireguard":"on","effectiveAccess":"unknown","activePeers":"unknown","firmwareCurrent":"unknown"},
+    "checks":["check-forwarding","confirm-patch","verify-peer-activity","reconcile-feeds","review-inbound-scope","confirm-exclusions","verify-monitoring","review-peer-grants"]
+  }
+}

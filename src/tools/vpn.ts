@@ -1,3 +1,4 @@
+import { policyState } from "../snapshot.js";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { FirewallaClient } from "../firewalla-client.js";
 import { sanitizeNetworkConfig } from "../sanitize.js";
@@ -39,14 +40,16 @@ export function registerVpnTools(server: McpServer, client: FirewallaClient) {
 
         // WireGuard peers
         if (init.wgPeers) {
-          vpnStatus.wireguardPeers = (Array.isArray(init.wgPeers) ? init.wgPeers : []).map((peer: any) => ({
-            name: peer.name ?? peer.displayName ?? null,
-            endpoint: peer.endpoint ?? null,
-            allowedIPs: peer.allowedIPs ?? null,
-            latestHandshake: peer.latestHandshake ?? null,
-            transferRx: peer.transferRx ?? null,
-            transferTx: peer.transferTx ?? null,
-          }));
+          vpnStatus.wireguardPeers = (Array.isArray(init.wgPeers) ? init.wgPeers : []).map(
+            (peer: any) => ({
+              name: peer.name ?? peer.displayName ?? null,
+              endpoint: peer.endpoint ?? null,
+              allowedIPs: peer.allowedIPs ?? null,
+              latestHandshake: peer.latestHandshake ?? null,
+              transferRx: peer.transferRx ?? null,
+              transferTx: peer.transferTx ?? null,
+            }),
+          );
         }
 
         // VPN mesh / site-to-site (sanitize to redact keys)
@@ -58,10 +61,10 @@ export function registerVpnTools(server: McpServer, client: FirewallaClient) {
         // VPN server settings
         const policy = init.policy ?? {};
         if (policy.vpn) {
-          vpnStatus.serverEnabled = !!policy.vpn.state;
+          vpnStatus.serverEnabled = policyState(policy.vpn);
         }
         if (policy.wireguard) {
-          vpnStatus.wireguardServerEnabled = !!policy.wireguard.state;
+          vpnStatus.wireguardServerEnabled = policyState(policy.wireguard);
         }
 
         return {

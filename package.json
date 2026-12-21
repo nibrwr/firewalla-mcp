@@ -6,7 +6,11 @@
   "type": "module",
   "scripts": {
     "build": "tsc",
-    "start": "node dist/index.js"
+    "start": "node dist/index.js",
+    "snapshot": "node dist/observe.js",
+    "lan:check": "node dist/serve.js --check",
+    "lan": "node dist/serve.js",
+    "test": "npm run build && node --test tests/*.test.mjs"
   },
   "keywords": ["firewalla", "mcp", "network-security"],
   "author": "",

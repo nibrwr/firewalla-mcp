@@ -4,10 +4,21 @@ A read-only [Model Context Protocol](https://modelcontextprotocol.io) (MCP) serv
 
 Built for AI-powered network security monitoring. Connect it to Claude Code, Claude Desktop, or any MCP-compatible client and query your firewall's alarms, devices, traffic flows, and network stats using natural language.
 
+## M4 security review
+
+The existing local stdio integration keeps its 19 tools and detailed local
+output. The separate HTTPS service exposes only sanitized rule conditions, profile controls,
+exception classes, review checks and observation health. It requires dedicated private routing, TLS, client
+authorization and an exact pairing pin. No service is enabled by a build.
+See the [operator guide](docs/OPERATIONS.md), [quick reference](docs/QUICK-REFERENCE.md),
+[task packet](TASK-PACKET.md) and [repository-local audit skill](skills/firewalla-security-audit/SKILL.md).
+The setup and pairing examples below describe the original stdio workflow.
+Do not re-pair or distribute M4 keys for LAN access.
+
 ## Features
 
 - **Read-only by design** — cannot modify rules, dismiss alarms, or change any settings
-- **100% local** — talks directly to your Firewalla box on your LAN (port 8833), no cloud dependency
+- **Local appliance reads** use port 8833 after an external HTTPS login
 - **Free** — uses the local API, no MSP subscription needed
 - **MCP standard** — works with any MCP client (Claude Code, Claude Desktop, etc.)
 
@@ -249,11 +260,11 @@ firewalla-mcp/
 ## Security
 
 - **Read-only only** — this server cannot modify your Firewalla configuration
-- **Local network only** — communicates directly with your Firewalla box, no cloud relay
+- **Network boundary** — reads go to the private box after the vendor login
 - **Key-based auth** — uses the same ETP token mechanism as the Firewalla mobile app
 - **Sensitive data redacted** — WiFi passwords, WireGuard private keys, tokens, credentials, API keys, passphrases, and pre-shared keys are automatically stripped from output
 - **Input limits** — all `count` parameters are clamped to a max of 5000 to prevent excessive data retrieval
-- **Keep your `.pem` files secure** — they grant read access to your network data
+- **Keep your `.pem` files secure** — treat them as privileged appliance credentials
 
 ## Credits
 

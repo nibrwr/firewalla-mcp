@@ -7,9 +7,18 @@ export function registerRuleTools(server: McpServer, client: FirewallaClient) {
     "get_rules",
     "List all firewall rules/policies including hit counts. Shows active rules including block rules, allow rules, route rules, and their targets (devices, groups, networks, domains, ports). Supports filtering by type and target.",
     {
-      action: z.string().optional().describe("Filter by rule action: 'block', 'allow', 'route', 'qos', 'match'"),
-      target: z.string().optional().describe("Filter rules that mention this target (domain, IP, MAC, category)"),
-      disabled: z.boolean().optional().describe("Include disabled rules (default false — only active rules)"),
+      action: z
+        .string()
+        .optional()
+        .describe("Filter by rule action: 'block', 'allow', 'route', 'qos', 'match'"),
+      target: z
+        .string()
+        .optional()
+        .describe("Filter rules that mention this target (domain, IP, MAC, category)"),
+      disabled: z
+        .boolean()
+        .optional()
+        .describe("Include disabled rules (default false — only active rules)"),
     },
     async ({ action, target, disabled }) => {
       try {
@@ -17,25 +26,31 @@ export function registerRuleTools(server: McpServer, client: FirewallaClient) {
         let rules = Array.isArray(result) ? result : (result?.policies ?? result?.rules ?? []);
 
         if (!disabled) {
-          rules = rules.filter((r: any) => !r.disabled);
+          rules = rules.filter((r: any) => [undefined, false, 0, "0"].includes(r.disabled));
         }
 
         if (action) {
           const a = action.toLowerCase();
-          rules = rules.filter((r: any) =>
-            (r.action ?? "").toLowerCase() === a
-          );
+          rules = rules.filter((r: any) => (r.action ?? "").toLowerCase() === a);
         }
 
         if (target) {
           const t = target.toLowerCase();
           rules = rules.filter((r: any) => {
             const searchFields = [
-              r.target, r.domain, r.dst, r.src, r.scope,
-              r["target_name"], r["target_ip"],
-              r.category, r.appName,
+              r.target,
+              r.domain,
+              r.dst,
+              r.src,
+              r.scope,
+              r["target_name"],
+              r["target_ip"],
+              r.category,
+              r.appName,
               JSON.stringify(r.scope),
-            ].filter(Boolean).map((f: any) => String(f).toLowerCase());
+            ]
+              .filter(Boolean)
+              .map((f: any) => String(f).toLowerCase());
             return searchFields.some((f: string) => f.includes(t));
           });
         }
@@ -43,7 +58,7 @@ export function registerRuleTools(server: McpServer, client: FirewallaClient) {
         // Include hit count summary
         const summary = {
           total: rules.length,
-          byAction: {} as Record<string, number>,
+          byAction: Object.create(null) as Record<string, number>,
         };
         for (const rule of rules) {
           const act = rule.action ?? "unknown";
