@@ -122,3 +122,20 @@ test("legacy settings and labels stay usable while credential-shaped subtrees ar
   assert.equal(result.label, "test");
   assert.doesNotMatch(JSON.stringify(result), /hidden/);
 });
+
+test("legacy feature booleans cannot turn an unknown wire state on or invent a disabled setting", async () => {
+  const { FirewallaClient } = await import("../dist/firewalla-client.js");
+  class FixtureClient extends FirewallaClient {
+    async getInit() {
+      return {
+        policy: { doh: { state: "false" } },
+        networkProfiles: { a: { policy: { doh: { state: false, enabled: true } } } },
+      };
+    }
+  }
+  const result = await new FixtureClient("192.168.1.1", "fixture", "fixture").getFeatures();
+  assert.equal(result.dohStatus.globalEnabled, null);
+  assert.equal(result.dohStatus.activeAnywhere, null);
+  assert.equal(result.dohStatus.perNetwork.a.enabled, false);
+  assert.equal(result.scanStatus.systemVulnerabilities.deviceServiceScan, null);
+});

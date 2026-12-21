@@ -5,7 +5,7 @@ const object = (x: unknown): x is Row => !!x && typeof x === "object" && !Array.
 const row = (x: unknown): Row => (object(x) ? x : {});
 const bool = (x: unknown) => (typeof x === "boolean" ? x : null);
 const flag = (x: unknown) => (x === 1 || x === "1" ? true : x === 0 || x === "0" ? false : bool(x));
-const state = (x: unknown) => bool(object(x) ? x.state : x);
+export const policyState = (x: unknown) => bool(object(x) ? x.state : x);
 function records(value: unknown, map = false): Row[] | null {
   const list = map && object(value) ? Object.values(value) : value;
   return Array.isArray(list) && list.length <= 5000 && list.every(object) ? list : null;
@@ -47,6 +47,11 @@ function summary(input: unknown) {
     block: count(candidates, (r) => r.action === "block"),
     other: count(candidates, (r) => r.action !== "allow" && r.action !== "block"),
     inboundAllow: count(allows, (r) => r.direction === "inbound"),
+    unknownAllowDirection: count(
+      allows,
+      (r) =>
+        r.direction !== "inbound" && r.direction !== "outbound" && r.direction !== "bidirection",
+    ),
     scopedAllow: count(allows, (r) =>
       [r.scope, r.tag, r.intf].some((v) => Array.isArray(v) && v.length > 0),
     ),
@@ -61,8 +66,8 @@ export function snapshot(policies: unknown, init: unknown, config: unknown, obse
   const policy = init.policy;
   const profiles = records(init.networkProfiles, true);
   const hosts = records(init.hosts);
-  const monitor = (host: Row) => state(row(host.policy).monitor);
-  const doh = (profile: Row) => state(row(profile.policy).doh);
+  const monitor = (host: Row) => policyState(row(host.policy).monitor);
+  const doh = (profile: Row) => policyState(row(profile.policy).doh);
   const initial = records(init.policyRules);
   const exceptions = records(init.exceptionRules);
   const runtime = row(init.runtimeFeatures);
@@ -75,23 +80,24 @@ export function snapshot(policies: unknown, init: unknown, config: unknown, obse
     initPolicies: initial && summary(initial),
     exceptions: exceptions?.length ?? null,
     monitoring: {
-      global: state(policy.monitor),
+      global: policyState(policy.monitor),
       on: count(hosts, (h) => monitor(h) === true),
       off: count(hosts, (h) => monitor(h) === false),
       unknown: count(hosts, (h) => monitor(h) === null),
     },
     dns: {
-      globalDoh: state(policy.doh),
+      globalDoh: policyState(policy.doh),
       profileDohOff: count(profiles, (p) => doh(p) === false),
+      profileDohUnknown: count(profiles, (p) => doh(p) === null),
       profileDohOn: count(profiles, (p) => doh(p) === true),
-      adBlock: state(policy.adblock),
-      unbound: state(policy.unbound),
+      adBlock: policyState(policy.adblock),
+      unbound: policyState(policy.unbound),
     },
     security: {
-      acl: state(policy.acl),
-      cyberSecurityRuntime: state(runtime.cyber_security),
-      deviceServiceScanPolicy: state(policy.device_service_scan),
-      newDeviceTag: state(policy.newDeviceTag),
+      acl: policyState(policy.acl),
+      cyberSecurityRuntime: policyState(runtime.cyber_security),
+      deviceServiceScanPolicy: policyState(policy.device_service_scan),
+      newDeviceTag: policyState(policy.newDeviceTag),
     },
     exposure: {
       upnpRecords: records(row(init.scan).upnp)?.length ?? null,
@@ -103,8 +109,8 @@ export function snapshot(policies: unknown, init: unknown, config: unknown, obse
       vlans: records(interfaces.vlan, true)?.length ?? null,
     },
     vpn: {
-      server: state(policy.vpn),
-      wireguardServer: state(policy.wireguard),
+      server: policyState(policy.vpn),
+      wireguardServer: policyState(policy.wireguard),
       wireguardInterfaces: records(interfaces.wireguard, true)?.length ?? null,
       peers: records(init.wgPeers)?.length ?? null,
       outgoingProfiles: records(init.vpnProfiles, true)?.length ?? null,

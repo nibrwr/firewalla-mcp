@@ -123,3 +123,9 @@ and repository runners absent on both repositories.
   execution, a current head and baseline, proven recovery and a resolved
   artifact/configuration record. No fallback listener. Owner acceptance
   pending. No recurring job or automatic development continuation.
+
+Independent security and recovery review of 7e2b33b found three source
+issues. Reproduced and corrected zero-port admission, pairing file drift
+during reconnect and contradictory failure envelopes. Added coverage for
+unknown profile and direction fields and legacy feature-state handling.
+The PR records the exact delta review and final gate results.

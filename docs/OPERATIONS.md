@@ -59,6 +59,9 @@ outside Git. The template is inert and has no real bindings.
 | FW_ACCESS_FILE | Owner-only regular JSON file. An array of 1–16 objects with only address (approved client source IPv4) and sha256 (unique lowercase SHA-256 hex of its dedicated opaque bearer). |
 
 The client uses an already issued high-entropy bearer, 32–512 characters.
+Pairing file bytes are pinned at process startup, with ownership, mode and
+file type verified on each login through the same descriptor. Symlink or
+content changes fail closed. Vendor rotated group keys refresh separately.
 No shared proxy, TLS termination elsewhere, public forwarding or new credentials.
 Refuse reuse of a pairing token, another integration's bearer or a shared
 gateway key. The access file is rechecked before processing and before
@@ -104,7 +107,10 @@ The policies operation and init inventory can differ. Compare both, never
 sum them. Missing disabled is a legacy candidate, shown separately. Numeric
 and textual zero are explicit enabled flags. Unrecognized flag values stay
 unknown. Coverage is partial on continuation markers or total disagreement.
-A matching vendor total only covers that feed. These fixed operations have
+A matching vendor total only covers that feed. Explicit match counts of
+zero cannot rule out missing direction or profile data. Check
+`unknownAllowDirection` and `profileDohUnknown`. The legacy feature summary
+also uses null for unrecognized policy states. These fixed operations have
 no verified cursor contract. Do not guess a cursor, fetch arbitrary pages,
 or call an unpaginated list complete. Oversized or malformed inputs fail
 or yield null for unavailable optional sections.

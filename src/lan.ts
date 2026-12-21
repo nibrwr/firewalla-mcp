@@ -24,6 +24,7 @@ export function parseEndpoint(value: string) {
   const url = new URL(value);
   if (
     url.protocol !== "https:" ||
+    url.port === "0" ||
     isIP(url.hostname) ||
     !url.hostname.includes(".") ||
     !/^[a-z0-9.-]+$/.test(url.hostname) ||

@@ -1,3 +1,4 @@
+import { policyState } from "./snapshot.js";
 import { LegacyReader, deviceIO } from "./source.js";
 
 export interface FlowFilter {
@@ -110,7 +111,7 @@ export class FirewallaClient {
     const dohConfig = init.dohConfig ?? {};
     const globalDohPolicy = globalPolicy.doh;
     const dohStatus: Record<string, any> = {
-      globalEnabled: !!globalDohPolicy?.state,
+      globalEnabled: policyState(globalDohPolicy),
       selectedServers: dohConfig.selectedServers ?? [],
       customizedServers: dohConfig.customizedServers ?? [],
       allServers: dohConfig.allServers ?? [],
@@ -120,32 +121,32 @@ export class FirewallaClient {
     const perNetworkDoh: Record<string, any> = Object.create(null);
     for (const [id, profile] of Object.entries<any>(networkProfiles)) {
       const networkDoh = profile?.policy?.doh;
-      if (networkDoh) {
+      if (networkDoh != null) {
         perNetworkDoh[profile.name ?? id] = {
-          enabled: !!networkDoh.state,
           ...networkDoh,
+          enabled: policyState(networkDoh),
         };
       }
     }
     if (Object.keys(perNetworkDoh).length > 0) {
       dohStatus.perNetwork = perNetworkDoh;
     }
-    dohStatus.activeAnywhere =
-      dohStatus.globalEnabled || Object.values(perNetworkDoh).some((n: any) => n.enabled);
+    const states = [dohStatus.globalEnabled, ...Object.values(perNetworkDoh).map((n) => n.enabled)];
+    dohStatus.activeAnywhere = states.includes(true) ? true : states.includes(null) ? null : false;
 
     // System Vulnerabilities scan status
     // The "System Vulnerabilities" feature in the Firewalla app maps to two policies:
     //   - device_service_scan: open port/service detection
     //   - weak_password_scan: weak password detection on common ports
     // Note: vulScan is a DIFFERENT feature and should NOT be used here.
-    const deviceServiceScan = globalPolicy.device_service_scan ?? false;
+    const deviceServiceScan = globalPolicy.device_service_scan;
     const weakPasswordScan = globalPolicy.weak_password_scan ?? {};
 
     const scanStatus: Record<string, any> = {
       systemVulnerabilities: {
-        deviceServiceScan: !!deviceServiceScan,
+        deviceServiceScan: policyState(deviceServiceScan),
         weakPasswordScan: {
-          state: !!weakPasswordScan.state,
+          state: policyState(weakPasswordScan),
           cron: weakPasswordScan.cron ?? null,
         },
         lastScanTimestamp: init.lastScanTimestamp ?? null,

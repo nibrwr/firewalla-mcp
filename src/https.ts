@@ -1,6 +1,6 @@
 import { X509Certificate } from "node:crypto";
 import { lookup } from "node:dns/promises";
-import { closeSync, constants, fstatSync, openSync, readFileSync } from "node:fs";
+import { readProtected } from "./files.js";
 import { createServer } from "node:https";
 import type { RequestListener } from "node:http";
 import { Readable } from "node:stream";
@@ -48,23 +48,6 @@ export function listener(url: URL, serve: ReturnType<typeof endpoint>): RequestL
   };
 }
 
-function read(path: string, secret = true) {
-  const fd = openSync(path, constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK);
-  try {
-    const file = fstatSync(fd);
-    if (
-      !file.isFile() ||
-      file.size > 65536 ||
-      file.mode & (secret ? 0o077 : 0o022) ||
-      (file.uid !== process.getuid?.() && file.uid !== 0)
-    )
-      throw Error("unsafe file");
-    return readFileSync(fd);
-  } finally {
-    closeSync(fd);
-  }
-}
-
 export async function prepare(env = process.env) {
   const {
     FW_ENDPOINT: target,
@@ -76,10 +59,10 @@ export async function prepare(env = process.env) {
   if (!target || !bind || !file || !chain || !key || env.NODE_TLS_REJECT_UNAUTHORIZED === "0")
     throw Error("configuration");
   const url = parseEndpoint(target);
-  const access = () => parseAccess(JSON.parse(read(file).toString("utf8")));
+  const access = () => parseAccess(JSON.parse(readProtected(file).toString("utf8")));
   access();
   const audit = localAudit(env);
-  const cert = read(chain, false);
+  const cert = readProtected(chain, "certificate");
   const leaf = new X509Certificate(cert);
   if (
     !leaf.checkHost(url.hostname) ||
@@ -93,7 +76,7 @@ export async function prepare(env = process.env) {
   );
   const server = createServer(
     {
-      key: read(key),
+      key: readProtected(key),
       cert,
       minVersion: "TLSv1.2",
       maxHeaderSize: 8192,

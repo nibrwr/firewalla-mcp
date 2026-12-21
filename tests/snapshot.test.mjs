@@ -77,3 +77,13 @@ test("unverified totals, truncated and paginated responses stay distinct", () =>
   );
   assert.equal(snapshot(rules, init, network, now).policies.coverage, "unknown");
 });
+test("absent direction and profile override are visible separately from zero explicit matches", () => {
+  const s = snapshot(
+    [{ action: "allow" }],
+    { policy: {}, networkProfiles: { a: {} } },
+    network,
+    now,
+  );
+  assert.equal(s.policies.unknownAllowDirection, 1);
+  assert.equal(s.dns.profileDohUnknown, 1);
+});

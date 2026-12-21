@@ -152,3 +152,6 @@ test("client-side origin and malformed requests never authorize server-side acti
   );
   assert.equal(calls, 0);
 });
+test("does not substitute a random listener for a zero port", () => {
+  assert.throws(() => parseEndpoint("https://audit.example.test:0/mcp"));
+});

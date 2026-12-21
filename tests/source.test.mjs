@@ -129,3 +129,44 @@ test("a contradictory successful envelope never supplies data", async () => {
   });
   await assert.rejects(src.read("policies"));
 });
+test("unknown outer failure and nested error markers cannot override a 200", async () => {
+  for (const mode of ["status", "error"]) {
+    const src = new Reader(ip, pin, {
+      ...io,
+      send: async (...args) => {
+        const ok = await io.send(...args);
+        return mode === "status"
+          ? { ...ok, status: "failed" }
+          : { message: JSON.stringify({ ...JSON.parse(ok.message), error: "private" }) };
+      },
+    });
+    await assert.rejects(src.read("policies"));
+  }
+});
+test("drift in local pairing files denies login before network I/O", async (t) => {
+  const { deviceIO } = await import("../dist/source.js");
+  const { mkdtempSync, writeFileSync, symlinkSync, renameSync, rmSync } = await import("node:fs");
+  const { tmpdir } = await import("node:os");
+  const dir = mkdtempSync(tmpdir() + "/m4-read-fixture-");
+  t.after(() => rmSync(dir, { recursive: true }));
+  const prev = globalThis.fetch;
+  let requests = 0;
+  globalThis.fetch = async () => {
+    requests++;
+    throw Error("unexpected request");
+  };
+  t.after(() => {
+    globalThis.fetch = prev;
+  });
+  const file = dir + "/input";
+  writeFileSync(file, "synthetic", { mode: 0o600 });
+  const source = deviceIO(file, file);
+  renameSync(file, dir + "/prior");
+  symlinkSync(dir + "/prior", file);
+  await assert.rejects(source.login());
+  assert.equal(requests, 0);
+  renameSync(file, dir + "/link");
+  writeFileSync(file, "changed", { mode: 0o600 });
+  await assert.rejects(source.login());
+  assert.equal(requests, 0);
+});

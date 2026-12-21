@@ -3,6 +3,7 @@ import { isIPv4 } from "node:net";
 import { setTimeout as sleep } from "node:timers/promises";
 import { z } from "zod";
 import { sanitizeNetworkConfig } from "./sanitize.js";
+import { readProtected } from "./files.js";
 import { sdk, requireBoundedLogin } from "./sdk.js";
 import { boundedJson } from "./wire.js";
 export { boundedJson };
@@ -59,9 +60,20 @@ interface IO {
 }
 export function deviceIO(publicPath: string, privatePath: string, lan = true): IO {
   if (lan) requireBoundedLogin();
+  const digest = (data: Buffer) => createHash("sha256").update(data).digest("hex");
+  const pairing = (path: string) => {
+    const expected = digest(readProtected(path, "pairing"));
+    return () => {
+      const bytes = readProtected(path, "pairing");
+      if (digest(bytes) !== expected) throw Error("pairing changed");
+      return bytes.toString("utf8");
+    };
+  };
+  const files = lan ? { pub: pairing(publicPath), priv: pairing(privatePath) } : undefined;
   return {
     login: async () => {
-      sdk.SecureUtil.importKeyPair(publicPath, privatePath);
+      if (files) sdk.SecureUtil.importKeyPairFromString(files.pub(), files.priv());
+      else sdk.SecureUtil.importKeyPair(publicPath, privatePath);
       return sdk.FWGroupApi.login();
     },
     open: (s) => sdk.SecureUtil.rsaDecrypt(s),
@@ -86,10 +98,15 @@ type Session = ReturnType<typeof select> & { plain: string };
 class Invalid extends Error {}
 const envelope = z.object({
   message: z.string().min(1),
-  status: z.string().optional(),
-  error: z.unknown().optional(),
+  status: z.enum(["ok", "success"]).optional(),
+  error: z.null().optional(),
 });
-const reply = z.object({ replyid: z.string(), code: z.literal(200), data: z.unknown() });
+const reply = z.object({
+  replyid: z.string(),
+  code: z.literal(200),
+  data: z.unknown(),
+  error: z.null().optional(),
+});
 
 class Connection {
   private pending?: Promise<Session>;
@@ -130,8 +147,7 @@ class Connection {
         const url = "http://" + this.ip + ":8833/v1/encipher/message/" + current.id;
         const raw = await this.io.send(url, body, current.token, AbortSignal.timeout(this.timeout));
         const parsed = envelope.safeParse(raw);
-        if (!parsed.success || parsed.data.error != null || parsed.data.status === "expired")
-          throw Error("unavailable");
+        if (!parsed.success) throw Error("unavailable");
         const decoded = this.io.decode(parsed.data.message, current.plain);
         try {
           const r = reply.parse(JSON.parse(decoded));
